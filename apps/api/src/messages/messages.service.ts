@@ -54,6 +54,36 @@ export class MessagesService {
       select: { pollingUnitId: true }
     });
     const pollingUnitId = account?.pollingUnitId || dto.pollingUnitId;
+
+    if (dto.memberId) {
+      const member = await this.prisma.member.findUnique({
+        where: { id: dto.memberId },
+        select: { id: true, assemblyId: true }
+      });
+      if (!member) throw new NotFoundException("Member not found");
+      if (!pollingUnitId) throw new BadRequestException("Your account does not have a polling unit registered. Please update your profile.");
+      const pu = await this.prisma.pollingUnit.findUnique({
+        where: { id: pollingUnitId },
+        select: { id: true, lgaId: true, wardId: true }
+      });
+      if (!pu) throw new BadRequestException("Polling unit not found.");
+      return this.prisma.constituentMessage.create({
+        data: {
+          accountId: user.sub,
+          memberId: member.id,
+          assemblyId: member.assemblyId,
+          lgaId: pu.lgaId,
+          wardId: pu.wardId,
+          pollingUnitId: pu.id,
+          subject: dto.subject.trim(),
+          body: dto.body.trim(),
+          priority: (dto.priority || "NORMAL") as MessagePriority,
+          lastReplyAt: new Date()
+        },
+        include: messageInclude
+      });
+    }
+
     if (!pollingUnitId) {
       throw new BadRequestException("Your account does not have a polling unit. Register again or contact support to update your profile.");
     }

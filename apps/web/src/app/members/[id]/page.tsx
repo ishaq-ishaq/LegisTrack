@@ -2,8 +2,10 @@
 
 import React from "react";
 import { use } from "react";
+import { useRouter } from "next/navigation";
 import { Footer, Header, Icon, Status, TopStrip } from "@/components/klip-chrome";
 import { API_URL, assemblyDisplayName, billStatusKind, clientFetch, shortDateLabel, stageLabel } from "@/lib/api";
+import { getPublicUser, publicAccountFetch } from "@/lib/public-account";
 
 const mediaSrc = (url: string) => url.startsWith("/") ? `${API_URL}${url}` : url;
 
@@ -32,11 +34,134 @@ const LeaderCheck = () => (
   </span>
 );
 
+function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }) {
+  const router = useRouter();
+  const user = getPublicUser();
+  const [saving, setSaving] = React.useState(false);
+  const [result, setResult] = React.useState<{ ok: boolean; text: string } | null>(null);
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!user) { router.push("/account"); return; }
+    setSaving(true);
+    setResult(null);
+    const form = new FormData(e.currentTarget);
+    try {
+      await publicAccountFetch("/messages", {
+        method: "POST",
+        body: JSON.stringify({
+          memberId: member.id,
+          subject: form.get("subject"),
+          body: form.get("body"),
+          priority: form.get("priority") || "NORMAL"
+        })
+      });
+      setResult({ ok: true, text: "Message sent. You can track replies in your account." });
+    } catch (err: any) {
+      setResult({ ok: false, text: err.message || "Could not send message." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const displayName = `${member.title ? `${member.title} ` : ""}${member.fullName}`;
+
+  return (
+    <>
+      <div className="drawer-overlay" onClick={onClose}/>
+      <div className="drawer" role="dialog" aria-modal="true" aria-label={`Write to ${displayName}`}>
+        <div className="drawer-head">
+          <Icon name="bell" size={18}/>
+          <h2>Write to {displayName}</h2>
+          <button className="sub-close" onClick={onClose} aria-label="Close" style={{ position: "static", marginLeft: "auto" }}>
+            <Icon name="x" size={16}/>
+          </button>
+        </div>
+
+        {!user ? (
+          <div className="drawer-body">
+            <div className="ad-empty" style={{ padding: "40px 0" }}>
+              <Icon name="lock" size={32}/>
+              <p>You must be signed in to write to a member.</p>
+              <a href="/account" className="btn btn-primary" style={{ marginTop: 12 }}>Sign in or register</a>
+            </div>
+          </div>
+        ) : result?.ok ? (
+          <div className="drawer-body">
+            <div className="ad-empty" style={{ padding: "40px 0", color: "var(--green-800)" }}>
+              <Icon name="check" size={32}/>
+              <p style={{ color: "var(--green-800)" }}>{result.text}</p>
+              <a href="/account" className="btn btn-ghost" style={{ marginTop: 12 }}>View my messages</a>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={submit} style={{ display: "contents" }}>
+            <div className="drawer-body">
+              <label className="sub-form" style={{ gap: 4 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>Subject</span>
+                <input
+                  name="subject"
+                  className="sub-form input"
+                  style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "11px 12px", font: "inherit", color: "var(--ink-900)", background: "#fff", width: "100%" }}
+                  minLength={3}
+                  maxLength={160}
+                  placeholder="Brief subject line"
+                  required
+                />
+              </label>
+              <label className="sub-form" style={{ gap: 4 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>Message</span>
+                <textarea
+                  name="body"
+                  style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "11px 12px", font: "inherit", color: "var(--ink-900)", background: "#fff", width: "100%", resize: "vertical", minHeight: 140 }}
+                  minLength={10}
+                  maxLength={5000}
+                  placeholder={`Write your message to ${displayName}…`}
+                  required
+                />
+              </label>
+              <label className="sub-form" style={{ gap: 4 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>Priority</span>
+                <select
+                  name="priority"
+                  style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "11px 12px", font: "inherit", color: "var(--ink-900)", background: "#fff", width: "100%" }}
+                >
+                  <option value="NORMAL">Normal</option>
+                  <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
+                </select>
+              </label>
+              {result && !result.ok && (
+                <p style={{ margin: 0, fontSize: 13, color: "var(--err)", background: "var(--err-bg)", borderRadius: 8, padding: "10px 14px" }}>
+                  {result.text}
+                </p>
+              )}
+            </div>
+            <div className="drawer-foot">
+              <button type="submit" className="btn btn-primary" disabled={saving} style={{ flex: 1 }}>
+                {saving ? "Sending…" : "Send message"}
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </>
+  );
+}
+
 const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = use(params);
   const [member, setMember] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
   const [notFound, setNotFound] = React.useState(false);
+  const [composing, setComposing] = React.useState(false);
 
   React.useEffect(() => {
     clientFetch<any>(`/public/members/${id}`)
@@ -117,6 +242,13 @@ const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
                   <div style={{ fontSize: 11, color: "var(--ink-400)", marginTop: 6, textAlign: "center" }}>
                     {assemblyDisplayName(member.assembly)}
                   </div>
+                  <button
+                    className="btn btn-primary"
+                    style={{ marginTop: 12, fontSize: 12, padding: "7px 14px", whiteSpace: "nowrap" }}
+                    onClick={() => setComposing(true)}
+                  >
+                    <Icon name="bell" size={13}/> Write to member
+                  </button>
                 </div>
               </div>
 
@@ -179,6 +311,10 @@ const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
           </>
         )}
       </main>
+
+      {composing && member && (
+        <ComposeDrawer member={member} onClose={() => setComposing(false)}/>
+      )}
 
       <Footer/>
     </div>

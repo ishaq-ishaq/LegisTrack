@@ -6,6 +6,10 @@ export class CreateMessageDto {
   @MaxLength(120)
   pollingUnitId?: string;
 
+  @IsOptional()
+  @IsString()
+  memberId?: string;
+
   @IsString()
   @MinLength(3)
   @MaxLength(160)
