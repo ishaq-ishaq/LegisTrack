@@ -1,0 +1,66 @@
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Environment & Secrets ────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+apps/api/.env
+apps/web/.env
+apps/web/.env.local
+apps/admin/.env
+apps/admin/.env.local
+
+# ─── Next.js (web & admin) ────────────────────────────────────────────────────
+.next/
+.next-build/
+out/
+next-env.d.ts
+
+# ─── NestJS / TypeScript build output ────────────────────────────────────────
+dist/
+apps/api/dist/
+
+# ─── TypeScript ───────────────────────────────────────────────────────────────
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# ─── Prisma ───────────────────────────────────────────────────────────────────
+apps/api/generated/
+apps/api/prisma/migrations/
+
+# ─── Test & Coverage ──────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Uploads (keep directory stub) ───────────────────────────────────────────
+uploads/*
+!uploads/.gitkeep
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ─── OS / Editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+!.vscode/extensions.json
+.idea/
+
+# ─── Claude AI ────────────────────────────────────────────────────────────────
+.claude/settings.local.json
+
+# ─── Misc build / cache ───────────────────────────────────────────────────────
+.cache/
+.turbo/
+.vercel/
+.parcel-cache/

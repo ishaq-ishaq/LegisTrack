@@ -1,0 +1,658 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CLERK
+  COMMITTEE_CLERK
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BillStage {
+  DRAFTING
+  FIRST_READING
+  SECOND_READING
+  COMMITTEE_REVIEW
+  THIRD_READING
+  PASSED
+  ASSENTED
+  WITHDRAWN
+}
+
+enum MotionStatus {
+  PENDING
+  PROPOSED
+  DEBATED
+  ADOPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ConstituentMessageStatus {
+  NEW
+  OPEN
+  RESPONDED
+  CLOSED
+  ARCHIVED
+}
+
+enum MessageAuthorType {
+  PUBLIC_ACCOUNT
+  MEMBER_ACCOUNT
+  ADMIN_USER
+}
+
+enum MessagePriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum HearingType {
+  PUBLIC_HEARING
+  STAKEHOLDER_ENGAGEMENT
+  INVESTIGATIVE_HEARING
+}
+
+enum HearingStatus {
+  SCHEDULED
+  ONGOING
+  CONCLUDED
+  CANCELLED
+}
+
+enum HearingRegistrationStatus {
+  OPEN
+  CLOSED
+}
+
+enum HearingSubmissionStatus {
+  RECEIVED
+  REVIEWED
+  ACCEPTED
+  REJECTED
+}
+
+enum NotificationType {
+  HEARING_SCHEDULED
+  HEARING_SUBMISSION_REVIEWED
+}
+
+enum PlenarySessionStatus {
+  SCHEDULED
+  HELD
+  POSTPONED
+  CANCELLED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(CLERK)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+  messageReplies ConstituentMessageReply[]
+}
+
+model Party {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  acronym   String   @unique
+  color     String?
+  logoUrl   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Constituency {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  zone      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HouseRole {
+  id        String   @id @default(cuid())
+  title     String   @unique
+  rank      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Assembly {
+  id                String            @id @default(cuid())
+  number            Int               @unique
+  name              String
+  slug              String            @unique
+  startDate         DateTime?
+  endDate           DateTime?
+  isCurrent         Boolean           @default(false)
+  publicationStatus PublicationStatus @default(PUBLISHED)
+  members           Member[]
+  bills             Bill[]
+  motions           Motion[]
+  committees        Committee[]
+  sessions          PlenarySession[]
+  documents         Document[]
+  hearings          Hearing[]
+  constituentMessages ConstituentMessage[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([isCurrent])
+  @@index([publicationStatus])
+}
+
+model Member {
+  id                String            @id @default(cuid())
+  assemblyId        String
+  assembly          Assembly          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  fullName          String
+  title             String?
+  constituency      String
+  party             String?
+  position          String?
+  photoUrl          String?
+  biography         String?
+  publicationStatus PublicationStatus @default(PUBLISHED)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  sponsoredBills    Bill[]            @relation("BillSponsor")
+  sponsoredMotions  Motion[]          @relation("MotionSponsor")
+  committees        CommitteeMember[]
+  followers         MemberSubscription[]
+  account           MemberAccount?
+  constituentMessages ConstituentMessage[]
+
+  @@index([assemblyId, publicationStatus])
+  @@index([assemblyId, updatedAt])
+}
+
+model Bill {
+  id                String            @id @default(cuid())
+  assemblyId        String
+  assembly          Assembly          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  billNo            String
+  title             String
+  summary           String?
+  category          String?
+  stage             BillStage         @default(DRAFTING)
+  introducedAt      DateTime?
+  lastActionAt      DateTime?
+  publicationStatus PublicationStatus @default(DRAFT)
+  sponsorId         String?
+  sponsor           Member?           @relation("BillSponsor", fields: [sponsorId], references: [id])
+  stages            BillStageHistory[]
+  documents         Document[]
+  followers         BillSubscription[]
+  plenarySessions   PlenarySessionBill[]
+  hearings          Hearing[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([assemblyId, billNo])
+  @@index([assemblyId, publicationStatus, updatedAt])
+  @@index([stage])
+}
+
+model BillStageHistory {
+  id        String    @id @default(cuid())
+  billId    String
+  bill      Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  stage     BillStage
+  note      String?
+  actionAt  DateTime  @default(now())
+  createdAt DateTime  @default(now())
+}
+
+model PublicAccount {
+  id           String             @id @default(cuid())
+  name         String
+  email        String             @unique
+  passwordHash String
+  isActive     Boolean            @default(true)
+  lgaId        String?
+  lga          Lga?               @relation(fields: [lgaId], references: [id], onDelete: SetNull)
+  wardId       String?
+  ward         Ward?              @relation(fields: [wardId], references: [id], onDelete: SetNull)
+  pollingUnitId String?
+  pollingUnit   PollingUnit?      @relation(fields: [pollingUnitId], references: [id], onDelete: SetNull)
+  subscriptions BillSubscription[]
+  memberSubscriptions MemberSubscription[]
+  committeeSubscriptions CommitteeSubscription[]
+  messages      ConstituentMessage[]
+  messageReplies ConstituentMessageReply[]
+  hearingSubmissions HearingSubmission[]
+  notifications PublicNotification[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([pollingUnitId])
+  @@index([lgaId])
+}
+
+model MemberAccount {
+  id           String     @id @default(cuid())
+  memberId     String     @unique
+  member       Member     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  email        String     @unique
+  passwordHash String
+  isActive     Boolean    @default(true)
+  lastLoginAt  DateTime?
+  replies      ConstituentMessageReply[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([isActive])
+}
+
+model Lga {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  state     String   @default("Katsina")
+  wards     Ward[]
+  pollingUnits PollingUnit[]
+  publicAccounts PublicAccount[]
+  messages  ConstituentMessage[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Ward {
+  id        String   @id @default(cuid())
+  lgaId     String
+  lga       Lga      @relation(fields: [lgaId], references: [id], onDelete: Cascade)
+  name      String
+  pollingUnits PollingUnit[]
+  publicAccounts PublicAccount[]
+  messages  ConstituentMessage[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([lgaId, name])
+  @@index([lgaId])
+}
+
+model PollingUnit {
+  id        String   @id @default(cuid())
+  lgaId     String
+  lga       Lga      @relation(fields: [lgaId], references: [id], onDelete: Cascade)
+  wardId    String
+  ward      Ward     @relation(fields: [wardId], references: [id], onDelete: Cascade)
+  code      String
+  name      String
+  publicAccounts PublicAccount[]
+  messages  ConstituentMessage[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([wardId, code])
+  @@index([lgaId])
+  @@index([wardId])
+}
+
+model ConstituentMessage {
+  id            String                   @id @default(cuid())
+  accountId     String
+  account       PublicAccount            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  memberId      String
+  member        Member                   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  assemblyId    String
+  assembly      Assembly                 @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  lgaId         String
+  lga           Lga                      @relation(fields: [lgaId], references: [id])
+  wardId        String
+  ward          Ward                     @relation(fields: [wardId], references: [id])
+  pollingUnitId String
+  pollingUnit   PollingUnit              @relation(fields: [pollingUnitId], references: [id])
+  subject       String
+  body          String
+  status        ConstituentMessageStatus @default(NEW)
+  priority      MessagePriority          @default(NORMAL)
+  replies       ConstituentMessageReply[]
+  lastReplyAt   DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([accountId, updatedAt])
+  @@index([memberId, status, updatedAt])
+  @@index([assemblyId, createdAt])
+  @@index([pollingUnitId])
+}
+
+model ConstituentMessageReply {
+  id              String            @id @default(cuid())
+  messageId       String
+  message         ConstituentMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  authorType      MessageAuthorType
+  publicAccountId String?
+  publicAccount   PublicAccount?     @relation(fields: [publicAccountId], references: [id], onDelete: SetNull)
+  memberAccountId String?
+  memberAccount   MemberAccount?     @relation(fields: [memberAccountId], references: [id], onDelete: SetNull)
+  adminUserId     String?
+  adminUser       User?              @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  body            String
+  createdAt       DateTime           @default(now())
+
+  @@index([messageId, createdAt])
+}
+
+model BillSubscription {
+  id        String        @id @default(cuid())
+  accountId String
+  billId    String
+  account   PublicAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  bill      Bill          @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([accountId, billId])
+  @@index([billId])
+}
+
+model MemberSubscription {
+  id        String        @id @default(cuid())
+  accountId String
+  memberId  String
+  account   PublicAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  member    Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([accountId, memberId])
+  @@index([memberId])
+}
+
+model CommitteeSubscription {
+  id          String        @id @default(cuid())
+  accountId   String
+  committeeId String
+  account     PublicAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  committee   Committee     @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+
+  @@unique([accountId, committeeId])
+  @@index([committeeId])
+}
+
+model PublicNotification {
+  id        String           @id @default(cuid())
+  accountId String
+  account   PublicAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String?
+  url       String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([accountId, readAt, createdAt])
+}
+
+model Motion {
+  id                String            @id @default(cuid())
+  assemblyId        String
+  assembly          Assembly          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  reference         String
+  title             String
+  summary           String?
+  status            MotionStatus      @default(PENDING)
+  movedAt           DateTime?
+  publicationStatus PublicationStatus @default(DRAFT)
+  sponsorId         String?
+  sponsor           Member?           @relation("MotionSponsor", fields: [sponsorId], references: [id])
+  histories         MotionStatusHistory[]
+  documents         Document[]
+  plenarySessions   PlenarySessionMotion[]
+  hearings          Hearing[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([assemblyId, reference])
+  @@index([assemblyId, publicationStatus, updatedAt])
+}
+
+model MotionStatusHistory {
+  id        String       @id @default(cuid())
+  motionId  String
+  motion    Motion       @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  status    MotionStatus
+  note      String?
+  actionAt  DateTime     @default(now())
+  createdAt DateTime     @default(now())
+
+  @@index([motionId, actionAt])
+}
+
+model Committee {
+  id                String            @id @default(cuid())
+  assemblyId        String
+  assembly          Assembly          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  name              String
+  mandate           String?
+  chairId           String?
+  publicationStatus PublicationStatus @default(PUBLISHED)
+  members           CommitteeMember[]
+  hearings          Hearing[]
+  reports           CommitteeReport[]
+  followers         CommitteeSubscription[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([assemblyId, name])
+  @@index([assemblyId, publicationStatus])
+}
+
+model CommitteeMember {
+  id          String    @id @default(cuid())
+  committeeId String
+  memberId    String
+  role        String    @default("Member")
+  committee   Committee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([committeeId, memberId])
+}
+
+model Hearing {
+  id                 String                    @id @default(cuid())
+  assemblyId         String
+  assembly           Assembly                  @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  committeeId        String
+  committee          Committee                 @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  billId             String?
+  bill               Bill?                     @relation(fields: [billId], references: [id], onDelete: SetNull)
+  motionId           String?
+  motion             Motion?                   @relation(fields: [motionId], references: [id], onDelete: SetNull)
+  title              String
+  type               HearingType               @default(PUBLIC_HEARING)
+  status             HearingStatus             @default(SCHEDULED)
+  venue              String?
+  heldAt             DateTime?
+  startsAt           DateTime?
+  endsAt             DateTime?
+  submissionDeadline DateTime?
+  registrationStatus HearingRegistrationStatus @default(OPEN)
+  publicationStatus  PublicationStatus         @default(DRAFT)
+  notes              String?
+  submissions        HearingSubmission[]
+  documents          Document[]
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+
+  @@index([assemblyId, publicationStatus, startsAt])
+  @@index([committeeId, status])
+  @@index([billId])
+  @@index([motionId])
+}
+
+model HearingSubmission {
+  id           String                  @id @default(cuid())
+  hearingId    String
+  hearing      Hearing                 @relation(fields: [hearingId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      PublicAccount           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  submitterName String
+  email        String
+  phone        String?
+  organization String?
+  subject      String
+  body         String
+  documentId   String?
+  document     Document?               @relation("HearingSubmissionDocument", fields: [documentId], references: [id], onDelete: SetNull)
+  status       HearingSubmissionStatus @default(RECEIVED)
+  adminNote    String?
+  reviewedAt   DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  @@index([hearingId, status, createdAt])
+  @@index([accountId, createdAt])
+}
+
+model CommitteeReport {
+  id          String    @id @default(cuid())
+  committeeId String
+  committee   Committee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  title       String
+  summary     String?
+  publishedAt DateTime?
+  documents   Document[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model PlenarySession {
+  id                String            @id @default(cuid())
+  assemblyId        String
+  assembly          Assembly          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  sittingNo         String
+  title             String
+  scheduledAt       DateTime?
+  heldAt            DateTime?
+  venue             String?
+  status            PlenarySessionStatus @default(SCHEDULED)
+  attendanceNote    String?
+  publicationStatus PublicationStatus @default(DRAFT)
+  orderPapers       OrderPaper[]
+  proceedings       Proceeding[]
+  documents         Document[]
+  relatedBills      PlenarySessionBill[]
+  relatedMotions    PlenarySessionMotion[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([assemblyId, sittingNo])
+  @@index([assemblyId, publicationStatus, scheduledAt])
+  @@index([assemblyId, publicationStatus, heldAt])
+}
+
+model PlenarySessionBill {
+  id        String         @id @default(cuid())
+  sessionId String
+  billId    String
+  note      String?
+  session   PlenarySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  bill      Bill           @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([sessionId, billId])
+  @@index([billId])
+}
+
+model PlenarySessionMotion {
+  id        String         @id @default(cuid())
+  sessionId String
+  motionId  String
+  note      String?
+  session   PlenarySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  motion    Motion         @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([sessionId, motionId])
+  @@index([motionId])
+}
+
+model OrderPaper {
+  id        String         @id @default(cuid())
+  sessionId String
+  session   PlenarySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  title     String
+  agenda    String?
+  documents Document[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model Proceeding {
+  id        String         @id @default(cuid())
+  sessionId String
+  session   PlenarySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String?
+  documents Document[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model Document {
+  id                String            @id @default(cuid())
+  assemblyId        String
+  assembly          Assembly          @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  title             String
+  description       String?
+  fileName          String
+  originalName      String
+  mimeType          String
+  size              Int
+  url               String
+  publicationStatus PublicationStatus @default(DRAFT)
+  billId            String?
+  bill              Bill?             @relation(fields: [billId], references: [id], onDelete: SetNull)
+  motionId          String?
+  motion            Motion?           @relation(fields: [motionId], references: [id], onDelete: SetNull)
+  sessionId         String?
+  session           PlenarySession?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  orderPaperId      String?
+  orderPaper        OrderPaper?       @relation(fields: [orderPaperId], references: [id], onDelete: SetNull)
+  proceedingId      String?
+  proceeding        Proceeding?       @relation(fields: [proceedingId], references: [id], onDelete: SetNull)
+  hearingId         String?
+  hearing           Hearing?          @relation(fields: [hearingId], references: [id], onDelete: SetNull)
+  reportId          String?
+  report            CommitteeReport?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  hearingSubmissions HearingSubmission[] @relation("HearingSubmissionDocument")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([assemblyId, publicationStatus, updatedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  changes    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

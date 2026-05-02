@@ -1,0 +1,27 @@
+{
+  "name": "katsina-legistrack",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Katsina LegisTrack legislative workflow and transparency platform.",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/admin"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/api & npm run dev -w apps/web & npm run dev -w apps/admin",
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:admin": "npm run dev -w apps/admin",
+    "build": "npm run build -w apps/api && npm run build -w apps/web && npm run build -w apps/admin",
+    "lint": "npm run lint -w apps/api && npm run lint -w apps/web && npm run lint -w apps/admin",
+    "test": "npm run test -w apps/api",
+    "db:migrate": "npm run prisma:migrate -w apps/api",
+    "db:deploy": "npm run prisma:migrate:deploy -w apps/api",
+    "db:seed": "npm run prisma:seed -w apps/api",
+    "search:reindex": "npm run search:reindex -w apps/api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

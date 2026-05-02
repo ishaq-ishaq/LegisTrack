@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Katsina LegisTrack Hero</title>
+  <style>
+    :root {
+      --sky: #dff2ff;
+      --sky-deep: #b9dcf2;
+      --green-900: #073d2a;
+      --green-700: #126140;
+      --green-500: #2a8a5d;
+      --gold-600: #b88917;
+      --gold-400: #f0c85a;
+      --brick-700: #8b352c;
+      --brick-600: #a84836;
+      --brick-500: #bd5a42;
+      --brick-200: #e9a18b;
+      --ink: #14251d;
+      --muted: #5e6d66;
+      --paper: #fffaf0;
+      --white: #ffffff;
+      --shadow: 0 28px 70px rgba(8, 50, 34, .18);
+      --radius: 22px;
+      --ease: cubic-bezier(.2, .85, .2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--sky);
+    }
+
+    .hero {
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 48px 24px;
+      background:
+        radial-gradient(circle at 12% 16%, rgba(255,255,255,.92), transparent 28%),
+        linear-gradient(180deg, var(--sky) 0%, #f4fbff 56%, #eef6ed 100%);
+      isolation: isolate;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.34) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.28) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,.6), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-shell {
+      width: min(1180px, 100%);
+      display: grid;
+      grid-template-columns: minmax(300px, .82fr) minmax(420px, 1.18fr);
+      align-items: center;
+      gap: clamp(28px, 6vw, 72px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-copy {
+      transform: translateY(18px);
+      opacity: 0;
+      animation: copy-in .9s var(--ease) .18s forwards;
+    }
+
+    .eyebrow {
+      width: fit-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border: 1px solid rgba(18, 97, 64, .16);
+      border-radius: 999px;
+      background: rgba(255,255,255,.72);
+      color: var(--green-700);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      backdrop-filter: blur(12px);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold-600);
+      box-shadow: 0 0 0 4px rgba(184,137,23,.12);
+    }
+
+    h1 {
+      margin: 20px 0 18px;
+      color: var(--green-900);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(44px, 6.5vw, 76px);
+      line-height: .96;
+      letter-spacing: -.035em;
+      max-width: 760px;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 560px;
+      color: var(--muted);
+      font-size: clamp(16px, 2vw, 19px);
+      line-height: 1.65;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(7,61,42,.16);
+      font-weight: 800;
+      text-decoration: none;
+      color: var(--green-900);
+      background: rgba(255,255,255,.72);
+      box-shadow: 0 10px 30px rgba(7,61,42,.08);
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--green-700), var(--green-900));
+      border-color: transparent;
+    }
+
+    .visual-card {
+      position: relative;
+      min-height: 520px;
+      border-radius: var(--radius);
+      transform: translate3d(0, 28px, 0);
+      opacity: 0;
+      animation: building-in 1.1s var(--ease) .05s forwards;
+      filter: drop-shadow(var(--shadow));
+      will-change: transform;
+    }
+
+    .assembly-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .building-core { transform-origin: 500px 620px; }
+    .brick { opacity: 0; transform: translateY(8px); animation: brick-in .48s var(--ease) forwards; }
+    .brick:nth-child(3n) { animation-delay: .35s; }
+    .brick:nth-child(3n+1) { animation-delay: .48s; }
+    .brick:nth-child(3n+2) { animation-delay: .62s; }
+
+    .mace {
+      transform-origin: 690px 205px;
+      opacity: 0;
+      transform: translate(130px, -70px) rotate(18deg);
+      animation: mace-in 1.35s var(--ease) .55s forwards, mace-float 5.8s ease-in-out 2s infinite;
+    }
+
+    .mace-glint {
+      opacity: 0;
+      transform: translateX(-130px);
+      animation: glint 3.8s ease-in-out 2.1s infinite;
+    }
+
+    .sign-text tspan {
+      opacity: 0;
+      animation: text-in .42s ease forwards;
+    }
+    .sign-text tspan:nth-child(1) { animation-delay: 1.05s; }
+    .sign-text tspan:nth-child(2) { animation-delay: 1.22s; }
+
+    .tree-left, .tree-right {
+      transform-origin: bottom;
+      animation: tree-sway 6s ease-in-out infinite;
+    }
+    .tree-right { animation-delay: -2s; }
+
+    @keyframes copy-in {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes building-in {
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes brick-in {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes mace-in {
+      to { opacity: 1; transform: translate(0, 0) rotate(0); }
+    }
+
+    @keyframes mace-float {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+
+    @keyframes glint {
+      0%, 18% { opacity: 0; transform: translateX(-140px); }
+      30% { opacity: .95; }
+      48%, 100% { opacity: 0; transform: translateX(160px); }
+    }
+
+    @keyframes text-in {
+      to { opacity: 1; }
+    }
+
+    @keyframes tree-sway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(.8deg); }
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        align-items: start;
+        padding-top: 34px;
+      }
+      .hero-shell {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .hero-copy { text-align: center; }
+      .eyebrow, .actions { margin-inline: auto; }
+      .lead { margin-inline: auto; }
+      .visual-card { min-height: 0; }
+    }
+
+    @media (max-width: 560px) {
+      .hero { padding-inline: 14px; }
+      h1 { font-size: clamp(38px, 13vw, 54px); }
+      .actions { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+      .visual-card, .hero-copy { opacity: 1; transform: none; }
+      .brick, .sign-text tspan, .mace { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="hero" aria-labelledby="hero-title">
+    <div class="hero-shell">
+      <section class="hero-copy">
+        <div class="eyebrow">Legislative Transparency</div>
+        <h1 id="hero-title">Katsina legislative work, visible to everyone.</h1>
+        <p class="lead">
+          Track bills, motions, members, committees, and public documents from the
+          Katsina State House of Assembly through a clear civic information portal.
+        </p>
+        <div class="actions" aria-label="Primary actions">
+          <a href="#bills" class="btn primary">Explore Bills</a>
+          <a href="#documents" class="btn">View Documents</a>
+        </div>
+      </section>
+
+      <figure class="visual-card" aria-label="Animated vector illustration of Katsina State House of Assembly">
+        <svg class="assembly-svg" viewBox="0 0 1000 720" role="img" aria-labelledby="svg-title svg-desc">
+          <title id="svg-title">Katsina State House of Assembly building illustration</title>
+          <desc id="svg-desc">A vector-style civic building with brick facade, coat of arms, sign, golden mace, monument, trees, and blue sky.</desc>
+
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d8f1ff" />
+              <stop offset=".72" stop-color="#f5fbff" />
+              <stop offset="1" stop-color="#edf5e8" />
+            </linearGradient>
+            <linearGradient id="brickGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#d36a4c" />
+              <stop offset=".55" stop-color="#a94736" />
+              <stop offset="1" stop-color="#843229" />
+            </linearGradient>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff0a7" />
+              <stop offset=".35" stop-color="#efc756" />
+              <stop offset=".72" stop-color="#b98317" />
+              <stop offset="1" stop-color="#f7dd7d" />
+            </linearGradient>
+            <linearGradient id="glassGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#edf8ff" />
+              <stop offset="1" stop-color="#9fc2d2" />
+            </linearGradient>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+              <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#073d2a" flood-opacity=".18" />
+            </filter>
+            <clipPath id="maceClip">
+              <path d="M530 116 L902 226 L889 269 L516 158 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Sky and distant civic backdrop -->
+          <g class="sky-layer" data-depth="0.12">
+            <rect width="1000" height="720" rx="30" fill="url(#skyGrad)" />
+            <circle cx="128" cy="116" r="52" fill="#fff" opacity=".72" />
+            <path d="M64 468 C190 418 292 438 398 475 C528 520 664 458 799 479 C877 491 928 526 965 560 L965 720 L64 720 Z" fill="#dcefd9" opacity=".72" />
+          </g>
+
+          <!-- Trees and greenery -->
+          <g class="trees" data-depth="0.3">
+            <g class="tree-left">
+              <rect x="60" y="468" width="18" height="112" rx="8" fill="#6d4b2e" />
+              <circle cx="68" cy="438" r="58" fill="#2d875a" />
+              <circle cx="38" cy="475" r="43" fill="#1f714a" />
+              <circle cx="104" cy="476" r="48" fill="#3c9a68" />
+            </g>
+            <g class="tree-right">
+              <rect x="906" y="454" width="18" height="124" rx="8" fill="#6d4b2e" />
+              <circle cx="914" cy="424" r="62" fill="#2b8157" />
+              <circle cx="875" cy="467" r="45" fill="#1f714a" />
+              <circle cx="946" cy="466" r="50" fill="#42a16d" />
+            </g>
+            <path d="M34 588 C156 548 274 578 382 592 C509 608 610 571 746 585 C842 595 910 617 980 596 L980 720 L34 720 Z" fill="#1f714a" opacity=".2" />
+          </g>
+
+          <!-- Golden ceremonial mace crossing the upper-right area -->
+          <g class="mace" data-depth="0.62">
+            <path d="M536 133 L900 239" stroke="url(#goldGrad)" stroke-width="28" stroke-linecap="round" />
+            <path d="M590 150 L833 221" stroke="#fff1a6" stroke-width="5" stroke-linecap="round" opacity=".55" />
+            <circle cx="878" cy="232" r="36" fill="url(#goldGrad)" stroke="#8d6412" stroke-width="5" />
+            <circle cx="878" cy="232" r="15" fill="#fff0a7" opacity=".88" />
+            <path d="M840 192 C850 172 878 167 899 181 C888 198 863 207 840 192Z" fill="url(#goldGrad)" stroke="#8d6412" stroke-width="4" />
+            <path d="M521 128 C505 119 501 101 513 89 C534 90 549 104 548 126 Z" fill="url(#goldGrad)" stroke="#8d6412" stroke-width="4" />
+            <g clip-path="url(#maceClip)">
+              <rect class="mace-glint" x="528" y="88" width="34" height="230" fill="#fff" opacity=".7" transform="rotate(-74 545 203)" />
+            </g>
+          </g>
+
+          <!-- Building facade -->
+          <g class="building-core" data-depth="0.42" filter="url(#softShadow)">
+            <path d="M143 620 L143 292 C143 255 173 225 210 225 L790 225 C827 225 857 255 857 292 L857 620 Z" fill="url(#brickGrad)" />
+            <path d="M184 225 L500 140 L816 225 Z" fill="#92362e" />
+            <path d="M500 116 L841 213 L820 244 L500 158 L180 244 L159 213 Z" fill="#733028" />
+            <path d="M202 250 L798 250 L798 620 L202 620 Z" fill="#b34f3c" opacity=".8" />
+
+            <!-- Staggered brick courses -->
+            <g class="bricks" fill="none" stroke="#e59a82" stroke-width="2" opacity=".42">
+              <path class="brick" d="M211 282 H787" />
+              <path class="brick" d="M211 322 H787" />
+              <path class="brick" d="M211 362 H787" />
+              <path class="brick" d="M211 402 H787" />
+              <path class="brick" d="M211 442 H787" />
+              <path class="brick" d="M211 482 H787" />
+              <path class="brick" d="M211 522 H787" />
+              <path class="brick" d="M211 562 H787" />
+              <path class="brick" d="M250 262 V620" />
+              <path class="brick" d="M320 262 V620" />
+              <path class="brick" d="M390 262 V620" />
+              <path class="brick" d="M460 262 V620" />
+              <path class="brick" d="M530 262 V620" />
+              <path class="brick" d="M600 262 V620" />
+              <path class="brick" d="M670 262 V620" />
+              <path class="brick" d="M740 262 V620" />
+            </g>
+
+            <!-- Windows -->
+            <g class="windows">
+              <rect x="245" y="302" width="74" height="86" rx="8" fill="url(#glassGrad)" stroke="#743027" stroke-width="5" />
+              <rect x="357" y="302" width="74" height="86" rx="8" fill="url(#glassGrad)" stroke="#743027" stroke-width="5" />
+              <rect x="569" y="302" width="74" height="86" rx="8" fill="url(#glassGrad)" stroke="#743027" stroke-width="5" />
+              <rect x="681" y="302" width="74" height="86" rx="8" fill="url(#glassGrad)" stroke="#743027" stroke-width="5" />
+              <rect x="245" y="432" width="74" height="86" rx="8" fill="url(#glassGrad)" stroke="#743027" stroke-width="5" />
+              <rect x="681" y="432" width="74" height="86" rx="8" fill="url(#glassGrad)" stroke="#743027" stroke-width="5" />
+            </g>
+
+            <!-- Center entry and sign -->
+            <g class="center-block">
+              <rect x="396" y="256" width="208" height="364" rx="14" fill="#89352d" />
+              <rect x="418" y="415" width="164" height="205" rx="8" fill="#17241e" />
+              <path d="M500 415 C458 456 448 520 448 620 H552 C552 520 542 456 500 415Z" fill="#0d1814" />
+              <rect x="346" y="354" width="308" height="76" rx="12" fill="var(--paper)" stroke="#f1cd68" stroke-width="6" />
+              <text class="sign-text" x="500" y="384" text-anchor="middle" font-size="22" font-weight="900" fill="#073d2a" letter-spacing="1.4">
+                <tspan x="500" dy="0">KATSINA STATE HOUSE</tspan>
+                <tspan x="500" dy="28">OF ASSEMBLY</tspan>
+              </text>
+            </g>
+
+            <!-- Simplified Nigerian coat of arms above sign -->
+            <g class="coat" transform="translate(500 291)">
+              <path d="M0 -42 C32 -35 47 -16 44 14 C41 45 16 62 0 70 C-16 62 -41 45 -44 14 C-47 -16 -32 -35 0 -42Z" fill="#ffffff" stroke="#073d2a" stroke-width="5" />
+              <path d="M-28 -10 L0 24 L28 -10" fill="none" stroke="#073d2a" stroke-width="5" stroke-linecap="round" />
+              <path d="M-62 1 C-92 -18 -95 -48 -76 -70 C-47 -49 -41 -18 -62 1Z" fill="#f8f8f2" stroke="#b88917" stroke-width="4" />
+              <path d="M62 1 C92 -18 95 -48 76 -70 C47 -49 41 -18 62 1Z" fill="#f8f8f2" stroke="#b88917" stroke-width="4" />
+              <circle cx="0" cy="-52" r="12" fill="#b88917" />
+            </g>
+          </g>
+
+          <!-- Dark central monument silhouette -->
+          <g class="monument" data-depth="0.54">
+            <ellipse cx="500" cy="653" rx="165" ry="26" fill="#061510" opacity=".22" />
+            <path d="M500 432 C528 486 548 550 558 640 L442 640 C452 550 472 486 500 432Z" fill="#101712" />
+            <path d="M470 450 H530 L544 640 H456 Z" fill="#18231d" />
+            <rect x="420" y="635" width="160" height="34" rx="8" fill="#101712" />
+          </g>
+        </svg>
+      </figure>
+    </div>
+  </main>
+
+  <script>
+    /*
+      Lightweight parallax: SVG layer groups opt into movement with data-depth.
+      The effect is disabled for users who prefer reduced motion.
+    */
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hero = document.querySelector(".hero");
+    const visual = document.querySelector(".visual-card");
+    const layers = document.querySelectorAll("[data-depth]");
+
+    if (!reduceMotion && hero && visual) {
+      let raf = 0;
+      let targetX = 0;
+      let targetY = 0;
+      let currentX = 0;
+      let currentY = 0;
+
+      const animate = () => {
+        currentX += (targetX - currentX) * 0.08;
+        currentY += (targetY - currentY) * 0.08;
+
+        layers.forEach((layer) => {
+          const depth = Number(layer.dataset.depth || 0);
+          layer.style.transform = `translate(${currentX * depth}px, ${currentY * depth}px)`;
+        });
+
+        raf = requestAnimationFrame(animate);
+      };
+
+      hero.addEventListener("pointermove", (event) => {
+        const rect = hero.getBoundingClientRect();
+        targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 28;
+        targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 22;
+        if (!raf) raf = requestAnimationFrame(animate);
+      });
+
+      hero.addEventListener("pointerleave", () => {
+        targetX = 0;
+        targetY = 0;
+      });
+    }
+  </script>
+</body>
+</html>
