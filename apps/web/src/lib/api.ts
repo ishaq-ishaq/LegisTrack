@@ -20,7 +20,7 @@ export type Bill = {
   lastActionAt?: string;
   createdAt?: string;
   updatedAt: string;
-  sponsor?: { fullName: string; title?: string; constituency?: string };
+  sponsor?: { fullName: string; title?: string; constituency?: string; photoUrl?: string };
   stages?: { id: string; stage: string; note?: string; actionAt: string }[];
   documents?: {
     id: string;

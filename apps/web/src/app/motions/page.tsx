@@ -2,11 +2,13 @@
 
 import React from "react";
 import { Footer, Header, Icon, Status, TopStrip } from "@/components/klip-chrome";
-import { clientFetch, dateLabel, sponsorName, stageLabel } from "@/lib/api";
+import { clientFetch, dateLabel, sponsorName } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 const STATUS_KIND: Record<string, string> = { PROPOSED: "draft", PENDING: "draft", DEBATED: "committee", ADOPTED: "passed", REJECTED: "rejected", WITHDRAWN: "rejected" };
 
 const Motions = () => {
+  const { t } = useI18n();
   const [status, setStatus] = React.useState("All");
   const [q, setQ] = React.useState("");
   const [motions, setMotions] = React.useState<any[]>([]);
@@ -40,16 +42,16 @@ const Motions = () => {
       <div className="pg-head">
         <div className="pg-head-inner">
           <nav className="breadcrumb">
-            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>Motions</span>
+            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>{t("motions.title")}</span>
           </nav>
           <div className="pg-title-row">
             <div>
-              <h1 className="serif">Motions</h1>
-              <p className="pg-sub">{motions.length.toLocaleString("en-NG")} published motions in the system.</p>
+              <h1 className="serif">{t("motions.title")}</h1>
+              <p className="pg-sub">{motions.length.toLocaleString("en-NG")} {t("motions.publishedSuffix")}</p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn btn-ghost"><Icon name="download" size={16}/> Export</button>
-              <button className="btn btn-gold"><Icon name="bell" size={16}/> Subscribe</button>
+              <button className="btn btn-ghost"><Icon name="download" size={16}/> {t("motions.export")}</button>
+              <button className="btn btn-gold"><Icon name="bell" size={16}/> {t("motions.subscribe")}</button>
             </div>
           </div>
         </div>
@@ -57,43 +59,50 @@ const Motions = () => {
 
       <main style={{ maxWidth: 1100, margin: "0 auto", padding: "28px 24px 32px" }}>
         <div className="mo-tabs">
-          {["All","PROPOSED","DEBATED","ADOPTED","REJECTED"].map(t => (
-            <button key={t} className={`mo-tab ${status === t ? "on" : ""}`} onClick={() => setStatus(t)}>
-              {t === "All" ? "All" : stageLabel(t)} <span className="mo-tab-n">{t === "All" ? motions.length : motions.filter(m => m.status === t).length}</span>
-            </button>
-          ))}
+          {["All","PROPOSED","DEBATED","ADOPTED","REJECTED"].map(tab => {
+            const stageKey = `stage.${tab}` as Parameters<typeof t>[0];
+            return (
+              <button key={tab} className={`mo-tab ${status === tab ? "on" : ""}`} onClick={() => setStatus(tab)}>
+                {tab === "All" ? t("motions.tabAll") : t(stageKey)}{" "}
+                <span className="mo-tab-n">{tab === "All" ? motions.length : motions.filter(m => m.status === tab).length}</span>
+              </button>
+            );
+          })}
           <div className="mo-filters">
             <div className="search" style={{ padding: "6px 12px", minWidth: 200 }}>
               <Icon name="search" size={14}/>
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search motions or sponsors…"/>
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder={t("motions.searchPlaceholder")}/>
             </div>
           </div>
         </div>
 
         {loading ? (
-          <div className="ad-empty" style={{ padding: "60px 0" }}><Icon name="clock" size={32}/><p>Loading motions…</p></div>
+          <div className="ad-empty" style={{ padding: "60px 0" }}><Icon name="clock" size={32}/><p>{t("motions.loading")}</p></div>
         ) : (
           <div className="mo-list">
-            {filtered.length ? filtered.map(m => (
-              <div key={m.id || m.n} className="mo-card card">
-                <div className="mo-num mono">M/{m.n}</div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="mo-head">
-                    <h3 className="serif mo-title">{m.title}</h3>
-                    <Status kind={STATUS_KIND[m.status] || "draft"}>{stageLabel(m.status)}</Status>
-                  </div>
-                  <p className="mo-summary">{m.summary}</p>
-                  <div className="mo-meta">
-                    <span><Icon name="user" size={13}/> {m.sponsor}</span>
-                    <span className="divider-dot"/>
-                    <span className="mono"><Icon name="calendar" size={13}/> {m.date}</span>
+            {filtered.length ? filtered.map(m => {
+              const stageKey = `stage.${m.status}` as Parameters<typeof t>[0];
+              return (
+                <div key={m.id || m.n} className="mo-card card">
+                  <div className="mo-num mono">M/{m.n}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="mo-head">
+                      <h3 className="serif mo-title">{m.title}</h3>
+                      <Status kind={STATUS_KIND[m.status] || "draft"}>{t(stageKey)}</Status>
+                    </div>
+                    <p className="mo-summary">{m.summary}</p>
+                    <div className="mo-meta">
+                      <span><Icon name="user" size={13}/> {m.sponsor}</span>
+                      <span className="divider-dot"/>
+                      <span className="mono"><Icon name="calendar" size={13}/> {m.date}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )) : (
+              );
+            }) : (
               <div className="ad-empty" style={{ padding: "60px 0" }}>
                 <Icon name="gavel" size={32}/>
-                <p>{q || status !== "All" ? "No motions match your filters." : "No motions published yet."}</p>
+                <p>{q || status !== "All" ? t("motions.noMatch") : t("motions.nonePublished")}</p>
               </div>
             )}
           </div>

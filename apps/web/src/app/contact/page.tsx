@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Footer, Header, Icon, TopStrip } from "@/components/klip-chrome";
+import { useI18n } from "@/lib/i18n";
 
 const InfoBlock = ({ icon, label, value, href }: { icon: string; label: string; value: string; href?: string }) => (
   <div style={{ display: "flex", gap: 12, padding: "14px 0", borderBottom: "1px solid var(--line-2)" }}>
@@ -47,6 +48,7 @@ const inputStyle = (hasError: boolean): React.CSSProperties => ({
 });
 
 export default function ContactPage() {
+  const { t } = useI18n();
   const [form, setForm] = React.useState({ name: "", email: "", subject: "", message: "" });
   const [sent, setSent] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -59,10 +61,10 @@ export default function ContactPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    if (!form.name.trim()) errs.name = "Required";
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = "Valid email required";
-    if (!form.subject.trim()) errs.subject = "Required";
-    if (form.message.trim().length < 20) errs.message = "At least 20 characters";
+    if (!form.name.trim()) errs.name = t("contact.required");
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = t("contact.validEmail");
+    if (!form.subject.trim()) errs.subject = t("contact.required");
+    if (form.message.trim().length < 20) errs.message = t("contact.minChars");
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
     const subject = encodeURIComponent(form.subject);
@@ -79,12 +81,12 @@ export default function ContactPage() {
       <div className="pg-head">
         <div className="pg-head-inner">
           <nav className="breadcrumb">
-            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>Contact</span>
+            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>{t("contact.title")}</span>
           </nav>
           <div className="pg-title-row">
             <div>
-              <h1 className="serif">Contact</h1>
-              <p className="pg-sub">Reach the Katsina State House of Assembly. We respond to all enquiries within 5 working days.</p>
+              <h1 className="serif">{t("contact.title")}</h1>
+              <p className="pg-sub">{t("contact.sub")}</p>
             </div>
           </div>
         </div>
@@ -103,46 +105,46 @@ export default function ContactPage() {
                 }}>
                   <Icon name="check" size={28}/>
                 </div>
-                <h2 className="serif" style={{ margin: "0 0 10px" }}>Message prepared</h2>
+                <h2 className="serif" style={{ margin: "0 0 10px" }}>{t("contact.prepared")}</h2>
                 <p style={{ fontSize: 14, color: "var(--ink-500)", maxWidth: 380, margin: "0 auto 24px", lineHeight: 1.65 }}>
-                  Your email client should have opened with the message ready to send. We'll respond to your enquiry within 5 working days.
+                  {t("contact.preparedDesc")}
                 </p>
                 <button
                   className="btn btn-ghost"
                   onClick={() => { setSent(false); setForm({ name: "", email: "", subject: "", message: "" }); }}
                 >
-                  Send another message
+                  {t("contact.sendAnother")}
                 </button>
               </div>
             ) : (
               <>
-                <div className="ttl-xs" style={{ marginBottom: 6 }}>Send a Message</div>
-                <h2 className="serif" style={{ margin: "0 0 22px", fontSize: 22 }}>Write to us</h2>
+                <div className="ttl-xs" style={{ marginBottom: 6 }}>{t("contact.sendMessage")}</div>
+                <h2 className="serif" style={{ margin: "0 0 22px", fontSize: 22 }}>{t("contact.writeTo")}</h2>
                 <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <label htmlFor="contact-name" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>Full name</label>
-                      <input id="contact-name" type="text" placeholder="Your name" value={form.name} onChange={set("name")} style={inputStyle(!!errors.name)}/>
+                      <label htmlFor="contact-name" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>{t("contact.fullName")}</label>
+                      <input id="contact-name" type="text" placeholder={t("contact.yourName")} value={form.name} onChange={set("name")} style={inputStyle(!!errors.name)}/>
                       {errors.name && <span style={{ fontSize: 12, color: "var(--err)" }}>{errors.name}</span>}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <label htmlFor="contact-email" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>Email address</label>
+                      <label htmlFor="contact-email" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>{t("contact.emailAddress")}</label>
                       <input id="contact-email" type="email" placeholder="you@example.com" value={form.email} onChange={set("email")} style={inputStyle(!!errors.email)}/>
                       {errors.email && <span style={{ fontSize: 12, color: "var(--err)" }}>{errors.email}</span>}
                     </div>
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <label htmlFor="contact-subject" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>Subject</label>
-                    <input id="contact-subject" type="text" placeholder="What is your message about?" value={form.subject} onChange={set("subject")} style={inputStyle(!!errors.subject)}/>
+                    <label htmlFor="contact-subject" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>{t("contact.subject")}</label>
+                    <input id="contact-subject" type="text" placeholder={t("contact.subjectPlaceholder")} value={form.subject} onChange={set("subject")} style={inputStyle(!!errors.subject)}/>
                     {errors.subject && <span style={{ fontSize: 12, color: "var(--err)" }}>{errors.subject}</span>}
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <label htmlFor="contact-message" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>Message</label>
+                    <label htmlFor="contact-message" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-700)" }}>{t("contact.message")}</label>
                     <textarea
                       id="contact-message"
-                      placeholder="Write your message here (at least 20 characters)..."
+                      placeholder={t("contact.messagePlaceholder")}
                       value={form.message}
                       onChange={set("message")}
                       rows={6}
@@ -153,10 +155,10 @@ export default function ContactPage() {
 
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
                     <p style={{ fontSize: 12, color: "var(--ink-400)", margin: 0 }}>
-                      Message will be sent to <span style={{ color: "var(--ink-600)" }}>info@ktsha.gov.ng</span>
+                      {t("contact.sentTo")} <span style={{ color: "var(--ink-600)" }}>info@ktsha.gov.ng</span>
                     </p>
                     <button type="submit" className="btn btn-gold" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 160 }}>
-                      Send message <Icon name="arrow" size={14}/>
+                      {t("contact.sendBtn")} <Icon name="arrow" size={14}/>
                     </button>
                   </div>
                 </form>
@@ -167,27 +169,27 @@ export default function ContactPage() {
           <aside className="col-4" style={{ display: "flex", flexDirection: "column", gap: 18, alignSelf: "start" }}>
 
             <div className="card" style={{ padding: "22px 24px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 12 }}>Assembly Office</div>
+              <div className="ttl-xs" style={{ marginBottom: 12 }}>{t("contact.assemblyOffice")}</div>
               <InfoBlock
                 icon="building"
-                label="Address"
+                label={t("contact.address")}
                 value="Government House Road, Katsina, Katsina State"
               />
               <InfoBlock
                 icon="clock"
-                label="Office Hours"
+                label={t("contact.officeHours")}
                 value="Monday – Friday, 8:00 – 17:00 WAT"
               />
               <InfoBlock
                 icon="link"
-                label="General enquiries"
+                label={t("contact.generalEnquiries")}
                 value="info@ktsha.gov.ng"
                 href="mailto:info@ktsha.gov.ng"
               />
             </div>
 
             <div className="card" style={{ padding: "22px 24px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 12 }}>Departments</div>
+              <div className="ttl-xs" style={{ marginBottom: 12 }}>{t("contact.departments")}</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <DeptRow name="Clerk's Office" desc="Parliamentary procedure, official records" email="clerk@ktsha.gov.ng"/>
                 <DeptRow name="Press & Media" desc="Journalists, media accreditation" email="press@ktsha.gov.ng"/>
@@ -203,12 +205,12 @@ export default function ContactPage() {
                   <Icon name="users" size={18}/>
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: "var(--green-900)", marginBottom: 5 }}>Write to your Member</div>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: "var(--green-900)", marginBottom: 5 }}>{t("contact.writeMember")}</div>
                   <p style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.6, margin: "0 0 12px" }}>
-                    Find your constituency representative and contact them directly through their profile.
+                    {t("contact.writeMemberDesc")}
                   </p>
                   <a href="/members" className="btn btn-ghost" style={{ fontSize: 13, padding: "7px 14px", display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
-                    Browse members <Icon name="arrow" size={13}/>
+                    {t("contact.browseMembers")} <Icon name="arrow" size={13}/>
                   </a>
                 </div>
               </div>

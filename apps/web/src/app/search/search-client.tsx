@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Footer, Header, Icon, Status, TopStrip } from "@/components/klip-chrome";
 import { PowerSearch } from "@/components/power-search";
 import { API_URL, dateLabel } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 type SearchItem = {
   id: string;
@@ -60,6 +61,7 @@ const highlightMarkup = (value: string) =>
     .replaceAll("&lt;/b&gt;", "</mark>");
 
 export function SearchClient() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const q = searchParams.get("q") || "";
   const assembly = searchParams.get("assembly") || "";
@@ -88,7 +90,7 @@ export function SearchClient() {
       .then((data: SearchResponse) => setResults({ ...emptyResults, ...data }))
       .catch(() => {
         setResults(emptyResults);
-        setError("Search is temporarily unavailable. Please try again.");
+        setError(t("search.unavailable"));
       })
       .finally(() => setLoading(false));
   }, [assembly, q]);
@@ -103,12 +105,12 @@ export function SearchClient() {
       <div className="pg-head">
         <div className="pg-head-inner">
           <nav className="breadcrumb">
-            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>Search</span>
+            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>{t("search.title")}</span>
           </nav>
           <div className="pg-title-row">
             <div>
-              <h1 className="serif">Search legislative records</h1>
-              <p className="pg-sub">Search bills, motions, members, committees, sessions and documents within a selected assembly.</p>
+              <h1 className="serif">{t("search.title")}</h1>
+              <p className="pg-sub">{t("search.sub")}</p>
             </div>
           </div>
         </div>
@@ -120,7 +122,7 @@ export function SearchClient() {
         {!q ? (
           <div className="search-empty">
             <Icon name="search" size={40}/>
-            <p>Type a keyword above to search across all published legislative records.</p>
+            <p>{t("search.typePrompt")}</p>
             <div>
               {["Health", "Education", "Daura", "Public Accounts", "Appropriation"].map((term) => (
                 <a key={term} href={`/search?q=${encodeURIComponent(term)}${assembly ? `&assembly=${encodeURIComponent(assembly)}` : ""}`} className="chip">{term}</a>
@@ -130,7 +132,10 @@ export function SearchClient() {
         ) : (
           <div className="search-results-wrap">
             <p className="search-summary">
-              {loading ? "Searching..." : <><strong>{total}</strong> result{total === 1 ? "" : "s"} for <strong>&ldquo;{q}&rdquo;</strong></>}
+              {loading
+                ? t("search.searching")
+                : <><strong>{total}</strong> {total === 1 ? t("search.resultSingular") : t("search.resultPlural")} {t("search.for")} <strong>&ldquo;{q}&rdquo;</strong></>
+              }
             </p>
 
             {error ? <div className="card search-error">{error}</div> : null}
@@ -138,26 +143,26 @@ export function SearchClient() {
             {!loading && !error && total === 0 ? (
               <div className="card search-empty-card">
                 <Icon name="search" size={36}/>
-                <p>No results found for <strong>&ldquo;{q}&rdquo;</strong>.</p>
-                <span>Try a bill number, sponsor name, constituency, committee, motion reference, or document title.</span>
+                <p>{t("search.noResults")} <strong>&ldquo;{q}&rdquo;</strong>.</p>
+                <span>{t("search.noResultsHint")}</span>
               </div>
             ) : null}
 
             {results.results?.length ? (
               <section>
-                <SectionHead title="Top results" count={results.results.length}/>
+                <SectionHead title={t("search.topResults")} count={results.results.length}/>
                 <div className="search-result-list">
                   {results.results.map((item) => <ResultCard key={item.searchId || `${item.type}:${item.id}`} item={item}/>)}
                 </div>
               </section>
             ) : null}
 
-            <GroupedResults title="Bills" items={results.bills}/>
-            <GroupedResults title="Motions" items={results.motions}/>
-            <GroupedResults title="Members" items={results.members}/>
-            <GroupedResults title="Committees" items={results.committees}/>
+            <GroupedResults title={t("nav.bills")} items={results.bills}/>
+            <GroupedResults title={t("nav.motions")} items={results.motions}/>
+            <GroupedResults title={t("nav.members")} items={results.members}/>
+            <GroupedResults title={t("nav.committees")} items={results.committees}/>
             <GroupedResults title="Sessions" items={results.sessions}/>
-            <GroupedResults title="Documents" items={results.documents}/>
+            <GroupedResults title={t("nav.documents")} items={results.documents}/>
           </div>
         )}
       </main>

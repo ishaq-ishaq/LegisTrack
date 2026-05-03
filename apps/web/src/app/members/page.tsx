@@ -3,32 +3,32 @@
 import React from "react";
 import { Footer, Header, Icon, TopStrip } from "@/components/klip-chrome";
 import { API_URL, assemblyDisplayName, clientFetch } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 const mediaSrc = (url: string) => url.startsWith("/") ? `${API_URL}${url}` : url;
 
-const SORTS = [
-  { v: "name_asc", l: "Name A–Z" },
-  { v: "name_desc", l: "Name Z–A" },
-  { v: "constituency", l: "Constituency" },
-];
+const LEADERSHIP_RANK: Record<string, number> = {
+  "speaker": 0,
+  "house speaker": 0,
+  "deputy speaker": 1,
+  "majority leader": 2,
+  "house leader": 2,
+  "deputy majority leader": 3,
+  "deputy house leader": 3,
+  "minority leader": 4,
+  "deputy minority leader": 5,
+  "chief whip": 6,
+  "deputy chief whip": 7,
+  "deputy whip": 7,
+};
 
-const LEADERSHIP_POSITIONS = new Set([
-  "speaker",
-  "house speaker",
-  "deputy speaker",
-  "majority leader",
-  "house leader",
-  "deputy majority leader",
-  "deputy house leader",
-  "minority leader",
-  "deputy minority leader",
-  "chief whip",
-  "deputy chief whip",
-  "deputy whip"
-]);
+function leaderRank(position?: string): number {
+  if (!position) return Infinity;
+  return LEADERSHIP_RANK[position.trim().toLowerCase()] ?? Infinity;
+}
 
 function isHouseLeader(position?: string) {
-  return position ? LEADERSHIP_POSITIONS.has(position.trim().toLowerCase()) : false;
+  return leaderRank(position) < Infinity;
 }
 
 const LeaderCheck = () => (
@@ -110,6 +110,7 @@ const MemberCard = ({ member, partyMap }: { member: any; partyMap: Record<string
 };
 
 const Members = () => {
+  const { t } = useI18n();
   const [members, setMembers] = React.useState<any[]>([]);
   const [parties, setParties] = React.useState<any[]>([]);
   const [assembly, setAssembly] = React.useState<any>(null);
@@ -117,6 +118,12 @@ const Members = () => {
   const [q, setQ] = React.useState("");
   const [party, setParty] = React.useState("All");
   const [sort, setSort] = React.useState("name_asc");
+
+  const SORTS = [
+    { v: "name_asc", l: t("members.sort.nameAsc") },
+    { v: "name_desc", l: t("members.sort.nameDesc") },
+    { v: "constituency", l: t("members.sort.constituency") },
+  ];
 
   React.useEffect(() => {
     Promise.all([
@@ -150,6 +157,11 @@ const Members = () => {
 
   const hasFilter = q !== "" || party !== "All";
 
+  const principals = filtered
+    .filter(m => isHouseLeader(m.position))
+    .sort((a, b) => leaderRank(a.position) - leaderRank(b.position));
+  const others = filtered.filter(m => !isHouseLeader(m.position));
+
   return (
     <div className="page">
       <TopStrip/>
@@ -158,13 +170,13 @@ const Members = () => {
       <div className="pg-head">
         <div className="pg-head-inner">
           <nav className="breadcrumb">
-            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>Members</span>
+            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>{t("members.title")}</span>
           </nav>
           <div className="pg-title-row">
             <div>
-              <h1 className="serif">House Members</h1>
+              <h1 className="serif">{t("members.title")}</h1>
               <p className="pg-sub">
-                {members.length} member{members.length !== 1 ? "s" : ""} · Katsina State House of Assembly, {assemblyDisplayName(assembly)}
+                {members.length} {members.length !== 1 ? t("members.memberPlural") : t("members.memberSingular")} · Katsina State House of Assembly, {assemblyDisplayName(assembly)}
               </p>
             </div>
           </div>
@@ -178,7 +190,7 @@ const Members = () => {
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder="Search by name, constituency or role…"
+              placeholder={t("members.searchPlaceholder")}
             />
           </div>
 
@@ -188,7 +200,7 @@ const Members = () => {
             onChange={e => setParty(e.target.value)}
           >
             {partyOptions.map(p => (
-              <option key={p} value={p}>{p === "All" ? "All parties" : p}</option>
+              <option key={p} value={p}>{p === "All" ? t("members.allParties") : p}</option>
             ))}
           </select>
 
@@ -206,25 +218,40 @@ const Members = () => {
               style={{ fontSize: 13, padding: "7px 14px", whiteSpace: "nowrap" }}
               onClick={() => { setQ(""); setParty("All"); }}
             >
-              Clear filters
+              {t("members.clearFilters")}
             </button>
           )}
 
-          <span className="mb-count">{filtered.length} of {members.length}</span>
+          <span className="mb-count">{filtered.length} {t("bills.of")} {members.length}</span>
         </div>
 
         {loading ? (
           <div className="ad-empty" style={{ padding: "60px 0" }}>
-            <Icon name="clock" size={32}/><p>Loading members…</p>
+            <Icon name="clock" size={32}/><p>{t("members.loading")}</p>
           </div>
         ) : filtered.length ? (
-          <div className="mb-grid">
-            {filtered.map(m => <MemberCard key={m.id} member={m} partyMap={partyMap}/>)}
-          </div>
+          <>
+            {principals.length > 0 && (
+              <div className="mb-group">
+                <h2 className="mb-group-label">{t("members.principalOfficers")}</h2>
+                <div className="mb-grid">
+                  {principals.map(m => <MemberCard key={m.id} member={m} partyMap={partyMap}/>)}
+                </div>
+              </div>
+            )}
+            {others.length > 0 && (
+              <div className="mb-group">
+                {principals.length > 0 && <h2 className="mb-group-label">{t("members.otherMembers")}</h2>}
+                <div className="mb-grid">
+                  {others.map(m => <MemberCard key={m.id} member={m} partyMap={partyMap}/>)}
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <div className="ad-empty" style={{ padding: "60px 0" }}>
             <Icon name="users" size={32}/>
-            <p>{hasFilter ? "No members match your filters." : "No members published yet."}</p>
+            <p>{hasFilter ? t("members.noMatch") : t("members.nonePublished")}</p>
           </div>
         )}
       </main>

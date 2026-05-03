@@ -3,21 +3,12 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Footer, Header, Icon, Status, TopStrip } from "@/components/klip-chrome";
-import { API_URL, billStatusKind, clientFetch, dateLabel, shortDateLabel, sponsorName, stageLabel } from "@/lib/api";
+import { API_URL, billStatusKind, clientFetch, dateLabel, shortDateLabel, sponsorName } from "@/lib/api";
 import { clearPublicSession, getPublicUser, getPublicToken, publicAccountFetch, publicAuth, savePublicSession, type PublicUser } from "@/lib/public-account";
 import { clearMemberSession, getMemberUser, memberAuth } from "@/lib/member-account";
+import { useI18n } from "@/lib/i18n";
 
 type View = "dashboard" | "bills" | "messages" | "hearings" | "subscriptions" | "profile" | "security";
-
-const NAV_ITEMS: { id: View; label: string; icon: string }[] = [
-  { id: "dashboard",     label: "Overview",             icon: "home" },
-  { id: "bills",         label: "My Bills",             icon: "doc" },
-  { id: "messages",      label: "Messages",             icon: "bell" },
-  { id: "hearings",      label: "Hearing Submissions",  icon: "calendar" },
-  { id: "subscriptions", label: "Subscriptions",        icon: "users" },
-  { id: "profile",       label: "My Profile",           icon: "user" },
-  { id: "security",      label: "Security",             icon: "lock" },
-];
 
 const MSG_STATUS_LABEL = (s?: string) => (s || "NEW").toLowerCase().replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
@@ -54,6 +45,7 @@ function AuthCard({ loading, mode, setMode, error, onSubmit }: {
   error: string;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
+  const { t } = useI18n();
   const [lgas, setLgas] = React.useState<any[]>([]);
   const [wards, setWards] = React.useState<any[]>([]);
   const [pollingUnits, setPollingUnits] = React.useState<any[]>([]);
@@ -84,40 +76,40 @@ function AuthCard({ loading, mode, setMode, error, onSubmit }: {
           <img src="/ktsha.webp" alt="Katsina State House of Assembly"/>
         </div>
         <div className="ttl-xs">LegisTrack Account</div>
-        <h2 className="serif">Login or register</h2>
-        <p className="sub-copy">Sign in as a constituent or representative. LegisTrack will open the right dashboard for your account.</p>
+        <h2 className="serif">{t("account.loginOrRegister")}</h2>
+        <p className="sub-copy">{t("account.signInDesc")}</p>
         <div className="sub-tabs">
-          <button className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>Login</button>
-          <button className={mode === "register" ? "on" : ""} onClick={() => setMode("register")}>Register</button>
+          <button className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>{t("account.login")}</button>
+          <button className={mode === "register" ? "on" : ""} onClick={() => setMode("register")}>{t("account.register")}</button>
         </div>
         <form className="sub-form" onSubmit={onSubmit}>
           {mode === "register" && (
             <>
-              <label><span>Name</span><input name="name" minLength={2} maxLength={120} required autoComplete="name"/></label>
+              <label><span>{t("account.name")}</span><input name="name" minLength={2} maxLength={120} required autoComplete="name"/></label>
               <div className="sub-form-section">
                 <div>
-                  <strong>Constituency location</strong>
-                  <p>This determines the member you can write to from your account.</p>
+                  <strong>{t("account.constituencyLocation")}</strong>
+                  <p>{t("account.constituencyDesc")}</p>
                 </div>
                 <div className="sub-location-grid">
                   <label>
-                    <span>LGA</span>
+                    <span>{t("account.lga")}</span>
                     <select value={lgaId} onChange={e => setLgaId(e.target.value)} required>
-                      <option value="">Select LGA</option>
+                      <option value="">{t("account.selectLga")}</option>
                       {lgas.map(lga => <option key={lga.id} value={lga.id}>{lga.name}</option>)}
                     </select>
                   </label>
                   <label>
-                    <span>Ward</span>
+                    <span>{t("account.ward")}</span>
                     <select value={wardId} onChange={e => setWardId(e.target.value)} required disabled={!lgaId}>
-                      <option value="">Select ward</option>
+                      <option value="">{t("account.selectWard")}</option>
                       {wards.map(ward => <option key={ward.id} value={ward.id}>{ward.name}</option>)}
                     </select>
                   </label>
                   <label className="sub-location-full">
-                    <span>Polling Unit</span>
+                    <span>{t("account.pollingUnit")}</span>
                     <select name="pollingUnitId" required disabled={!wardId}>
-                      <option value="">Select polling unit</option>
+                      <option value="">{t("account.selectPollingUnit")}</option>
                       {pollingUnits.map(unit => <option key={unit.id} value={unit.id}>{unit.code} · {unit.name}</option>)}
                     </select>
                   </label>
@@ -125,10 +117,10 @@ function AuthCard({ loading, mode, setMode, error, onSubmit }: {
               </div>
             </>
           )}
-          <label><span>Email address</span><input name="email" type="email" maxLength={160} required autoComplete="email"/></label>
-          <label><span>Password</span><input name="password" type="password" minLength={8} maxLength={128} required autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>
+          <label><span>{t("account.email")}</span><input name="email" type="email" maxLength={160} required autoComplete="email"/></label>
+          <label><span>{t("account.password")}</span><input name="password" type="password" minLength={8} maxLength={128} required autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>
           {error && <div className="sub-error">{error}</div>}
-          <button className="btn btn-primary" disabled={loading}>{loading ? "Please wait..." : mode === "login" ? "Login" : "Register"}</button>
+          <button className="btn btn-primary" disabled={loading}>{loading ? t("account.pleaseWait") : mode === "login" ? t("account.login") : t("account.register")}</button>
         </form>
       </div>
     </main>
@@ -149,7 +141,9 @@ function StatCard({ icon, value, label, sub }: { icon: string; value: number; la
 }
 
 function FollowedBill({ item, onRemove }: { item: any; onRemove: () => void }) {
+  const { t } = useI18n();
   const bill = item.bill;
+  const stageKey = `stage.${bill.stage}` as Parameters<typeof t>[0];
   return (
     <div className="ud-bill-row">
       <a href={`/bills/${bill.id}`} className="ud-bill-main">
@@ -159,24 +153,25 @@ function FollowedBill({ item, onRemove }: { item: any; onRemove: () => void }) {
           <div className="bill-meta">
             <span>{sponsorName(bill.sponsor)}</span>
             <span className="divider-dot"/>
-            <span>{stageLabel(bill.stage)} · {shortDateLabel(bill.updatedAt)}</span>
+            <span>{t(stageKey)} · {shortDateLabel(bill.updatedAt)}</span>
           </div>
         </div>
       </a>
       <Status kind={billStatusKind(bill.stage).toLowerCase()}>{billStatusKind(bill.stage)}</Status>
-      <button className="act-btn danger" onClick={onRemove}><Icon name="trash" size={13}/> Unfollow</button>
+      <button className="act-btn danger" onClick={onRemove}><Icon name="trash" size={13}/> {t("account.unfollow")}</button>
     </div>
   );
 }
 
 function BillsPanel({ items, onRemove }: { items: any[]; onRemove: (billId: string) => void }) {
+  const { t } = useI18n();
   if (!items.length) {
     return (
       <div className="ud-panel">
         <div className="ud-notice-empty">
           <div className="ud-empty-icon"><Icon name="doc" size={22}/></div>
-          <p>You are not following any bills yet.</p>
-          <a className="btn btn-primary" href="/bills" style={{ marginTop: 8 }}>Browse bills</a>
+          <p>{t("account.notFollowingAny")}</p>
+          <a className="btn btn-primary" href="/bills" style={{ marginTop: 8 }}>{t("account.browseBills")}</a>
         </div>
       </div>
     );
@@ -184,8 +179,8 @@ function BillsPanel({ items, onRemove }: { items: any[]; onRemove: (billId: stri
   return (
     <div className="ud-panel">
       <div className="ud-panel-head">
-        <h2>Tracked Bills</h2>
-        <span className="ud-panel-count">{items.length} tracked</span>
+        <h2>{t("account.trackedBills")}</h2>
+        <span className="ud-panel-count">{items.length} {t("account.trackedSuffix")}</span>
       </div>
       <div className="ud-bill-list">
         {items.map(item => <FollowedBill key={item.id} item={item} onRemove={() => onRemove(item.billId)}/>)}
@@ -201,6 +196,7 @@ function SubscriptionPanel({ subscriptionTypes, committees, members, onAdd, onRe
   onAdd: (type: "COMMITTEE" | "MEMBER", id: string) => Promise<void>;
   onRemove: (type: "COMMITTEE" | "MEMBER", id: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [type, setType] = React.useState<"COMMITTEE" | "MEMBER">("COMMITTEE");
   const [detailId, setDetailId] = React.useState("");
   const [saving, setSaving] = React.useState(false);
@@ -230,17 +226,17 @@ function SubscriptionPanel({ subscriptionTypes, committees, members, onAdd, onRe
   return (
     <div className="ud-subscriptions">
       <section className="ud-sub-card">
-        <h2>Add Subscription</h2>
+        <h2>{t("account.addSubscription")}</h2>
         <form onSubmit={submit}>
           <label>
-            <span>Subscription Type</span>
+            <span>{t("account.subscriptionType")}</span>
             <select value={type} onChange={e => setType(e.target.value as "COMMITTEE" | "MEMBER")}>
-              <option value="COMMITTEE">Committee</option>
-              <option value="MEMBER">Member</option>
+              <option value="COMMITTEE">{t("nav.committees").replace(/s$/, "")}</option>
+              <option value="MEMBER">{t("nav.members").replace(/s$/, "")}</option>
             </select>
           </label>
           <label>
-            <span>Select {type === "COMMITTEE" ? "Committee" : "Member"}</span>
+            <span>{type === "COMMITTEE" ? t("nav.committees").replace(/s$/, "") : t("nav.members").replace(/s$/, "")}</span>
             <select value={detailId} onChange={e => setDetailId(e.target.value)}>
               <option value="">Choose one…</option>
               {options.map((opt: any) => (
@@ -250,17 +246,17 @@ function SubscriptionPanel({ subscriptionTypes, committees, members, onAdd, onRe
               ))}
             </select>
           </label>
-          <button type="submit" disabled={!detailId || saving}>{saving ? "Subscribing…" : "Subscribe"}</button>
+          <button type="submit" disabled={!detailId || saving}>{saving ? t("account.subscribing") : t("account.subscribeBtn")}</button>
         </form>
       </section>
 
       <section className="ud-sub-card ud-sub-list-card">
-        <h2>Your Subscriptions</h2>
-        <p>{rows.length} active subscription{rows.length === 1 ? "" : "s"}</p>
+        <h2>{t("account.yourSubscriptions")}</h2>
+        <p>{rows.length} {rows.length === 1 ? t("account.activeSubscriptionSingular") : t("account.activeSubscriptionPlural")}</p>
         <div className="ud-sub-table-wrap">
           <table className="ud-sub-table">
             <thead>
-              <tr><th>Type</th><th>Details</th><th># Bills</th><th>Added</th><th></th></tr>
+              <tr><th>{t("account.type")}</th><th>{t("account.details")}</th><th>{t("account.numBills")}</th><th>{t("account.added")}</th><th></th></tr>
             </thead>
             <tbody>
               {rows.map(row => (
@@ -277,7 +273,7 @@ function SubscriptionPanel({ subscriptionTypes, committees, members, onAdd, onRe
                 </tr>
               ))}
               {!rows.length && (
-                <tr><td colSpan={5} className="ud-sub-empty">No subscriptions yet. Add one above.</td></tr>
+                <tr><td colSpan={5} className="ud-sub-empty">{t("account.noSubscriptions")}</td></tr>
               )}
             </tbody>
           </table>
@@ -293,6 +289,7 @@ function SubscriptionPanel({ subscriptionTypes, committees, members, onAdd, onRe
 }
 
 function MessagesPanel({ user, messages, onRefresh }: { user: PublicUser; messages: any[]; onRefresh: () => Promise<void> }) {
+  const { t } = useI18n();
   const [representative, setRepresentative] = React.useState<any>(null);
   const [selected, setSelected] = React.useState<any>(null);
   const [reply, setReply] = React.useState("");
@@ -342,46 +339,46 @@ function MessagesPanel({ user, messages, onRefresh }: { user: PublicUser; messag
   return (
     <div className="cd-messages-layout">
       <section className="ud-sub-card cd-compose-card">
-        <h2>Write to Representative</h2>
+        <h2>{t("account.writeToRep")}</h2>
         {!user.pollingUnitId ? (
-          <div className="sub-error" style={{ marginBottom: 16 }}>Your account has no polling unit. Please re-register with your LGA, ward, and polling unit.</div>
+          <div className="sub-error" style={{ marginBottom: 16 }}>{t("account.noPollingUnit")}</div>
         ) : (
           <div className="ud-rep-card" style={{ marginBottom: 20 }}>
             <img src={representative?.member?.photoUrl || "/ktsha.webp"} alt=""/>
             <div>
-              <strong>{repName || "Finding your representative…"}</strong>
+              <strong>{repName || t("account.findingRep")}</strong>
               <span>{user.lga?.name} · {user.ward?.name} · {user.pollingUnit?.code}</span>
             </div>
           </div>
         )}
         <form onSubmit={submitMessage} className="cd-compose-form">
           <label>
-            <span>Priority</span>
+            <span>{t("account.priority")}</span>
             <select name="priority">
-              <option value="NORMAL">Normal</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
+              <option value="NORMAL">{t("account.normal")}</option>
+              <option value="HIGH">{t("account.high")}</option>
+              <option value="URGENT">{t("account.urgent")}</option>
             </select>
           </label>
           <label>
-            <span>Subject</span>
-            <input name="subject" minLength={3} maxLength={160} required placeholder="What should your representative know?"/>
+            <span>{t("account.subject")}</span>
+            <input name="subject" minLength={3} maxLength={160} required placeholder={t("account.subjectPlaceholder")}/>
           </label>
           <label>
-            <span>Message</span>
-            <textarea name="body" minLength={10} maxLength={5000} required rows={5} placeholder="Write clearly and respectfully."/>
+            <span>{t("account.messageLabel")}</span>
+            <textarea name="body" minLength={10} maxLength={5000} required rows={5} placeholder={t("account.messagePlaceholder")}/>
           </label>
           {error && <div className="sub-error">{error}</div>}
           <button type="submit" disabled={!user.pollingUnitId || !representative || saving}>
-            {saving ? "Sending…" : "Send Message"}
+            {saving ? t("account.sending") : t("account.sendMessage")}
           </button>
         </form>
       </section>
 
       <section className="ud-panel">
         <div className="ud-panel-head">
-          <h2>Message History</h2>
-          <span className="ud-panel-count">{messages.length} thread{messages.length === 1 ? "" : "s"}</span>
+          <h2>{t("account.messageHistory")}</h2>
+          <span className="ud-panel-count">{messages.length} {messages.length === 1 ? t("account.threadSingular") : t("account.threadPlural")}</span>
         </div>
         <div className="ud-message-grid">
           <div className="ud-thread-list">
@@ -395,13 +392,13 @@ function MessagesPanel({ user, messages, onRefresh }: { user: PublicUser; messag
                 </span>
               </button>
             ))}
-            {!messages.length && <div className="ud-sub-empty">No messages yet.</div>}
+            {!messages.length && <div className="ud-sub-empty">{t("account.noMessages")}</div>}
           </div>
           <div className="ud-thread-detail">
             {!selected ? (
               <div className="ud-notice-empty">
                 <div className="ud-empty-icon"><Icon name="bell" size={20}/></div>
-                <p>Select a message to view the conversation.</p>
+                <p>{t("account.selectMessage")}</p>
               </div>
             ) : (
               <>
@@ -413,7 +410,7 @@ function MessagesPanel({ user, messages, onRefresh }: { user: PublicUser; messag
                   <StatusPill status={selected.status}/>
                 </div>
                 <div className="ud-thread-bubble mine">
-                  <strong>You</strong>
+                  <strong>{t("account.you")}</strong>
                   <p>{selected.body}</p>
                   <small>{dateLabel(selected.createdAt)}</small>
                 </div>
@@ -425,8 +422,8 @@ function MessagesPanel({ user, messages, onRefresh }: { user: PublicUser; messag
                   </div>
                 ))}
                 <form className="ud-reply-form" onSubmit={sendReply}>
-                  <textarea value={reply} onChange={e => setReply(e.target.value)} minLength={2} maxLength={5000} placeholder="Add a follow-up…" rows={3}/>
-                  <button disabled={!reply.trim()}>Reply</button>
+                  <textarea value={reply} onChange={e => setReply(e.target.value)} minLength={2} maxLength={5000} placeholder={t("account.addFollowup")} rows={3}/>
+                  <button disabled={!reply.trim()}>{t("account.reply")}</button>
                 </form>
               </>
             )}
@@ -438,6 +435,7 @@ function MessagesPanel({ user, messages, onRefresh }: { user: PublicUser; messag
 }
 
 function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: PublicUser) => void }) {
+  const { t } = useI18n();
   const [name, setName] = React.useState(user.name);
   const [bio, setBio] = React.useState(user.bio || "");
   const [saving, setSaving] = React.useState(false);
@@ -456,7 +454,7 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
       });
       savePublicSession(data);
       onUpdated(data.user);
-      setSuccess("Profile updated successfully.");
+      setSuccess(t("account.profileUpdated"));
     } catch (e: any) {
       setError(e.message || "Could not update profile");
     } finally {
@@ -477,7 +475,7 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
       });
       savePublicSession(data);
       onUpdated(data.user);
-      setSuccess("Photo updated.");
+      setSuccess(t("account.profileUpdated"));
     } catch (e: any) {
       setError(e.message || "Could not upload photo");
     } finally {
@@ -495,8 +493,8 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
   return (
     <section className="ud-panel">
       <div className="ud-panel-head">
-        <h2>My Profile</h2>
-        <span className="ud-panel-count">{user.lga?.name ? `${user.lga.name} LGA` : "Constituent"}</span>
+        <h2>{t("account.myProfile")}</h2>
+        <span className="ud-panel-count">{user.lga?.name ? `${user.lga.name} LGA` : t("account.constituent")}</span>
       </div>
       <div className="cp-layout">
         <div className="cp-photo-col">
@@ -513,7 +511,7 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
             disabled={uploadingPhoto}
           >
             <Icon name="pencil" size={14}/>
-            {uploadingPhoto ? "Uploading…" : "Change photo"}
+            {uploadingPhoto ? t("account.uploading") : t("account.changePhoto")}
           </button>
           <input
             ref={fileRef}
@@ -527,21 +525,21 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
 
         <form className="cp-form" onSubmit={saveProfile}>
           <div className="cp-field">
-            <label htmlFor="cp-name">Full Name</label>
+            <label htmlFor="cp-name">{t("account.fullName")}</label>
             <input
               id="cp-name"
               value={name}
               onChange={e => setName(e.target.value)}
               minLength={2} maxLength={120} required
-              placeholder="Your full name"
+              placeholder={t("account.yourFullName")}
             />
           </div>
           <div className="cp-field">
-            <label htmlFor="cp-email">Email address</label>
+            <label htmlFor="cp-email">{t("account.email")}</label>
             <input id="cp-email" value={user.email} disabled/>
           </div>
           <div className="cp-field cp-field--location">
-            <label>Constituency</label>
+            <label>{t("account.constituency")}</label>
             <div className="cp-location-row">
               <span>{user.lga?.name || "—"}</span>
               <span className="cp-location-sep">·</span>
@@ -549,17 +547,17 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
               <span className="cp-location-sep">·</span>
               <span>{user.pollingUnit?.code || "—"}</span>
             </div>
-            <p className="cp-location-note">Location is set at registration and cannot be changed here.</p>
+            <p className="cp-location-note">{t("account.locationNote")}</p>
           </div>
           <div className="cp-field">
-            <label htmlFor="cp-bio">Short bio <span className="cp-optional">(optional)</span></label>
+            <label htmlFor="cp-bio">{t("account.shortBio")} <span className="cp-optional">({t("account.optional")})</span></label>
             <textarea
               id="cp-bio"
               value={bio}
               onChange={e => setBio(e.target.value)}
               maxLength={1000}
               rows={4}
-              placeholder="A few words about yourself…"
+              placeholder={t("account.bioPlaceholder")}
             />
             <span className="cp-char-count">{bio.length} / 1000</span>
           </div>
@@ -569,7 +567,7 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
 
           <div className="cp-actions">
             <button type="submit" className="btn btn-primary" disabled={saving || !name.trim()}>
-              {saving ? "Saving…" : "Save changes"}
+              {saving ? t("account.saving") : t("account.saveChanges")}
             </button>
           </div>
         </form>
@@ -579,11 +577,12 @@ function ProfilePanel({ user, onUpdated }: { user: PublicUser; onUpdated: (u: Pu
 }
 
 function HearingSubmissionsPanel({ items }: { items: any[] }) {
+  const { t } = useI18n();
   return (
     <section className="ud-panel">
       <div className="ud-panel-head">
-        <h2>My Hearing Submissions</h2>
-        <span className="ud-panel-count">{items.length} memoranda</span>
+        <h2>{t("account.myHearings")}</h2>
+        <span className="ud-panel-count">{items.length} {t("account.memoranda")}</span>
       </div>
       <div className="ud-hearing-submissions" style={{ padding: "8px 0" }}>
         {items.map(item => (
@@ -599,7 +598,7 @@ function HearingSubmissionsPanel({ items }: { items: any[] }) {
         {!items.length && (
           <div className="ud-notice-empty">
             <div className="ud-empty-icon"><Icon name="calendar" size={20}/></div>
-            <p>No hearing memoranda submitted yet.</p>
+            <p>{t("account.noHearings")}</p>
           </div>
         )}
       </div>
@@ -608,6 +607,7 @@ function HearingSubmissionsPanel({ items }: { items: any[] }) {
 }
 
 export default function AccountPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [user, setUser] = React.useState<PublicUser | null>(null);
   const [items, setItems] = React.useState<any[]>([]);
@@ -621,6 +621,16 @@ export default function AccountPage() {
   const [mode, setMode] = React.useState<"login" | "register">("login");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
+
+  const NAV_ITEMS: { id: View; label: string; icon: string }[] = [
+    { id: "dashboard",     label: t("account.nav.overview"),       icon: "home" },
+    { id: "bills",         label: t("account.nav.myBills"),        icon: "doc" },
+    { id: "messages",      label: t("account.nav.messages"),       icon: "bell" },
+    { id: "hearings",      label: t("account.nav.hearings"),       icon: "calendar" },
+    { id: "subscriptions", label: t("account.nav.subscriptions"),  icon: "users" },
+    { id: "profile",       label: t("account.nav.profile"),        icon: "user" },
+    { id: "security",      label: t("account.nav.security"),       icon: "lock" },
+  ];
 
   const load = React.useCallback(() => {
     const member = getMemberUser();
@@ -727,18 +737,22 @@ export default function AccountPage() {
   const notificationCount = unreadNotifs + unreadMessages;
 
   const SECTION_TITLES: Record<View, string> = {
-    dashboard: "Overview", bills: "My Bills", messages: "Messages",
-    hearings: "Hearing Submissions", subscriptions: "Subscriptions",
-    profile: "My Profile", security: "Security",
+    dashboard: t("account.nav.overview"),
+    bills: t("account.nav.myBills"),
+    messages: t("account.nav.messages"),
+    hearings: t("account.nav.hearings"),
+    subscriptions: t("account.nav.subscriptions"),
+    profile: t("account.nav.profile"),
+    security: t("account.nav.security"),
   };
   const SECTION_SUBS: Record<View, string> = {
     dashboard: `Welcome back, ${firstName}`,
-    bills: `${items.length} tracked bill${items.length === 1 ? "" : "s"}`,
-    messages: "Write to your representative and track replies",
-    hearings: "Memoranda submitted to public hearings",
-    subscriptions: "Follow committees and members for updates",
-    profile: "Edit your name, bio and photo",
-    security: "Account security settings",
+    bills: `${items.length} ${items.length === 1 ? t("account.trackedSuffix") : t("account.trackedSuffix")}`,
+    messages: t("account.writeToRep"),
+    hearings: t("account.myHearings"),
+    subscriptions: t("account.addSubscription"),
+    profile: t("account.myProfile"),
+    security: t("account.security"),
   };
 
   return (
@@ -749,20 +763,20 @@ export default function AccountPage() {
           <span>Katsina LegisTrack</span>
         </a>
         <div className="dash-topbar-meta">
-          <span className="dash-topbar-label">Constituent Dashboard</span>
+          <span className="dash-topbar-label">{t("account.constituentDashboard")}</span>
           <strong className="dash-topbar-name">{user.name}</strong>
           <button type="button" className="dash-bell" onClick={() => setActive("messages")} aria-label={`${notificationCount} notifications`}>
             <Icon name="bell" size={18}/>
             {notificationCount > 0 && <em>{notificationCount > 9 ? "9+" : notificationCount}</em>}
           </button>
-          <button type="button" className="dash-logout-btn" onClick={logout}>Logout</button>
+          <button type="button" className="dash-logout-btn" onClick={logout}>{t("account.logout")}</button>
         </div>
       </div>
 
       <div className="ud-shell">
         <aside className="ud-side">
           <nav className="ud-nav" aria-label="Constituent dashboard">
-            <div className="ud-nav-section">Navigation</div>
+            <div className="ud-nav-section">{t("account.navigation")}</div>
             {NAV_ITEMS.map(item => (
               <button key={item.id} type="button" className={`ud-nav-btn${active === item.id ? " active" : ""}`} onClick={() => setActive(item.id)}>
                 <span className={`ud-nav-icon${active === item.id ? " active" : ""}`}><Icon name={item.icon} size={16}/></span>
@@ -795,16 +809,16 @@ export default function AccountPage() {
           {active === "dashboard" && (
             <>
               <div className="ud-stats">
-                <StatCard icon="doc"   value={items.length}    label="Bills Tracked"      sub="Following legislation"/>
-                <StatCard icon="more"  value={awaitingAssent}  label="Awaiting Assent"    sub="Passed, pending assent"/>
-                <StatCard icon="check" value={assented}        label="Assented"           sub="Signed into law"/>
-                <StatCard icon="x"     value={rejected}        label="Withdrawn"          sub="Removed from consideration"/>
+                <StatCard icon="doc"   value={items.length}    label={t("account.billsTracked")}      sub={t("account.followingLegislation")}/>
+                <StatCard icon="more"  value={awaitingAssent}  label={t("account.awaitingAssent")}    sub={t("account.passedPendingAssent")}/>
+                <StatCard icon="check" value={assented}        label={t("account.assented")}           sub={t("account.signedIntoLaw")}/>
+                <StatCard icon="x"     value={rejected}        label={t("account.withdrawn")}          sub={t("account.removedFromConsideration")}/>
               </div>
 
               <section className="ud-panel">
                 <div className="ud-panel-head">
-                  <h2>Notifications</h2>
-                  {unreadNotifs > 0 && <span className="ud-panel-count">{unreadNotifs} unread</span>}
+                  <h2>{t("account.notifications")}</h2>
+                  {unreadNotifs > 0 && <span className="ud-panel-count">{unreadNotifs} {t("account.unreadSuffix")}</span>}
                 </div>
                 {notifications.length ? (
                   <div style={{ padding: "4px 0" }}>
@@ -818,7 +832,7 @@ export default function AccountPage() {
                 ) : (
                   <div className="ud-notice-empty">
                     <div className="ud-empty-icon"><Icon name="bell" size={20}/></div>
-                    <p>Notifications for bills and hearings you follow will appear here.</p>
+                    <p>{t("account.notifsDesc")}</p>
                   </div>
                 )}
               </section>
@@ -833,12 +847,12 @@ export default function AccountPage() {
 
           {active === "security" && (
             <section className="ud-panel">
-              <div className="ud-panel-head"><h2>Security</h2></div>
+              <div className="ud-panel-head"><h2>{t("account.security")}</h2></div>
               <div className="ud-security-row">
                 <Icon name="lock" size={22}/>
                 <div>
-                  <strong>Password-protected account</strong>
-                  <p>Sessions use JWT authentication. Password change and email verification can be added once mail service is configured.</p>
+                  <strong>{t("account.passwordProtected")}</strong>
+                  <p>{t("account.passwordDesc")}</p>
                 </div>
               </div>
             </section>

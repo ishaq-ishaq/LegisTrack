@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Footer, Header, Icon, TopStrip } from "@/components/klip-chrome";
+import { useI18n } from "@/lib/i18n";
 
 const FeatureRow = ({ icon, title, desc }: { icon: string; title: string; desc: string }) => (
   <div style={{ display: "flex", gap: 14, padding: "16px 0", borderBottom: "1px solid var(--line-2)" }}>
@@ -20,6 +21,8 @@ const FeatureRow = ({ icon, title, desc }: { icon: string; title: string; desc: 
 );
 
 export default function AccessibilityPage() {
+  const { t } = useI18n();
+
   return (
     <div className="page">
       <TopStrip/>
@@ -28,12 +31,12 @@ export default function AccessibilityPage() {
       <div className="pg-head">
         <div className="pg-head-inner">
           <nav className="breadcrumb">
-            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>Accessibility</span>
+            <a href="/">Home</a> <Icon name="chevR" size={12}/> <span>{t("a11y.title")}</span>
           </nav>
           <div className="pg-title-row">
             <div>
-              <h1 className="serif">Accessibility</h1>
-              <p className="pg-sub">Our commitment to making LegisTrack accessible to every citizen of Katsina State.</p>
+              <h1 className="serif">{t("a11y.title")}</h1>
+              <p className="pg-sub">{t("a11y.sub")}</p>
             </div>
           </div>
         </div>
@@ -45,51 +48,31 @@ export default function AccessibilityPage() {
           <div className="col-8" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
 
             <div className="card" style={{ padding: "26px 28px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 6 }}>Our Commitment</div>
-              <h2 className="serif" style={{ margin: "0 0 14px", fontSize: 22 }}>Accessible by design</h2>
+              <div className="ttl-xs" style={{ marginBottom: 6 }}>{t("a11y.commitment")}</div>
+              <h2 className="serif" style={{ margin: "0 0 14px", fontSize: 22 }}>{t("a11y.accessibleByDesign")}</h2>
               <p style={{ fontSize: 14, lineHeight: 1.7, color: "var(--ink-600)", margin: "0 0 12px" }}>
-                LegisTrack is built to ensure that every citizen of Katsina State can follow and engage with their legislature, regardless of ability or assistive technology. We are committed to conforming to the Web Content Accessibility Guidelines (WCAG) 2.1 Level AA standard.
+                {t("a11y.commitmentDesc1")}
               </p>
               <p style={{ fontSize: 14, lineHeight: 1.7, color: "var(--ink-600)", margin: 0 }}>
-                This accessibility statement was last reviewed on <strong>1 May 2026</strong>. We continually test and improve the platform to ensure it meets or exceeds accessibility requirements.
+                {t("a11y.commitmentDesc2")}
               </p>
             </div>
 
             <div className="card" style={{ padding: "26px 28px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 6 }}>Features</div>
-              <h2 className="serif" style={{ margin: "0 0 4px", fontSize: 22 }}>What we support</h2>
+              <div className="ttl-xs" style={{ marginBottom: 6 }}>{t("a11y.features")}</div>
+              <h2 className="serif" style={{ margin: "0 0 4px", fontSize: 22 }}>{t("a11y.whatWeSupport")}</h2>
               <div style={{ marginTop: 8 }}>
-                <FeatureRow
-                  icon="language"
-                  title="Bilingual support"
-                  desc="All core content is available in both English and Hausa. Use the language switcher in the top bar to toggle between languages at any time."
-                />
-                <FeatureRow
-                  icon="eye"
-                  title="Screen reader compatibility"
-                  desc="Pages use semantic HTML5 landmarks, ARIA labels, and meaningful alt text to ensure compatibility with NVDA, JAWS, VoiceOver, and TalkBack."
-                />
-                <FeatureRow
-                  icon="check"
-                  title="Keyboard navigation"
-                  desc="All interactive elements — navigation, filters, forms, and modals — are fully reachable and operable using only a keyboard. Focus indicators are clearly visible throughout."
-                />
-                <FeatureRow
-                  icon="alert"
-                  title="Colour contrast"
-                  desc="Text and interactive elements meet or exceed WCAG AA contrast ratios. Status badges and stage labels always include text — never colour alone — to convey meaning."
-                />
-                <FeatureRow
-                  icon="more"
-                  title="Responsive design"
-                  desc="The platform adapts to any screen size, from mobile phones to large desktop monitors. Touch targets are sized for comfortable mobile use."
-                />
+                <FeatureRow icon="language" title={t("a11y.bilingual")} desc={t("a11y.bilingualDesc")}/>
+                <FeatureRow icon="eye" title={t("a11y.screenReader")} desc={t("a11y.screenReaderDesc")}/>
+                <FeatureRow icon="check" title={t("a11y.keyboard")} desc={t("a11y.keyboardDesc")}/>
+                <FeatureRow icon="alert" title={t("a11y.contrast")} desc={t("a11y.contrastDesc")}/>
+                <FeatureRow icon="more" title={t("a11y.responsive")} desc={t("a11y.responsiveDesc")}/>
               </div>
             </div>
 
             <div className="card" style={{ padding: "26px 28px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 6 }}>Standards</div>
-              <h2 className="serif" style={{ margin: "0 0 16px", fontSize: 22 }}>Technical compliance</h2>
+              <div className="ttl-xs" style={{ marginBottom: 6 }}>{t("a11y.standards")}</div>
+              <h2 className="serif" style={{ margin: "0 0 16px", fontSize: 22 }}>{t("a11y.technicalCompliance")}</h2>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
                 {[
                   { label: "WCAG standard", value: "2.1 Level AA" },
@@ -110,26 +93,26 @@ export default function AccessibilityPage() {
           <aside className="col-4" style={{ display: "flex", flexDirection: "column", gap: 18, alignSelf: "start" }}>
 
             <div className="card" style={{ padding: "22px 24px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 10 }}>Known Limitations</div>
+              <div className="ttl-xs" style={{ marginBottom: 10 }}>{t("a11y.knownLimitations")}</div>
               <p style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.65, margin: "0 0 12px" }}>
-                Some older PDF documents in the archive may not be fully accessible to screen readers. We are working to remediate these documents over time.
+                {t("a11y.knownLimitationsDesc1")}
               </p>
               <p style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.65, margin: 0 }}>
-                Embedded third-party maps and external links are outside our direct control; we aim to provide text-based alternatives where possible.
+                {t("a11y.knownLimitationsDesc2")}
               </p>
             </div>
 
             <div className="card" style={{ padding: "22px 24px" }}>
-              <div className="ttl-xs" style={{ marginBottom: 10 }}>Report an Issue</div>
+              <div className="ttl-xs" style={{ marginBottom: 10 }}>{t("a11y.reportIssue")}</div>
               <p style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.65, margin: "0 0 16px" }}>
-                If you encounter an accessibility barrier on LegisTrack, we want to hear about it. We will respond within 5 working days.
+                {t("a11y.reportIssueDesc")}
               </p>
               <a
                 href="/contact"
                 className="btn btn-primary"
                 style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", textDecoration: "none", fontSize: 14 }}
               >
-                <Icon name="link" size={15}/> Contact us
+                <Icon name="link" size={15}/> {t("a11y.contactUs")}
               </a>
               <div style={{ marginTop: 12, fontSize: 12, color: "var(--ink-400)", textAlign: "center" }}>
                 Or email <a href="mailto:access@ktsha.gov.ng" style={{ color: "var(--green-700)" }}>access@ktsha.gov.ng</a>
@@ -142,9 +125,9 @@ export default function AccessibilityPage() {
                   <Icon name="shield" size={20}/>
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 14, color: "var(--green-900)", marginBottom: 6 }}>Open Government</div>
+                  <div style={{ fontWeight: 600, fontSize: 14, color: "var(--green-900)", marginBottom: 6 }}>{t("a11y.openGovt")}</div>
                   <p style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.65, margin: 0 }}>
-                    LegisTrack is part of Katsina State's open government initiative. Public legislative information should be accessible to all.
+                    {t("a11y.openGovtDesc")}
                   </p>
                 </div>
               </div>

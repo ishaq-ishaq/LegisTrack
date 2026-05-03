@@ -4,37 +4,45 @@ import React from "react";
 import { Footer, Header, Icon, Status, TopStrip } from "@/components/klip-chrome";
 import { HeroLegislationAnimation } from "@/components/hero-legislation-animation";
 import { PowerSearch } from "@/components/power-search";
-import { clientFetch, dateLabel, shortDateLabel, sponsorName, stageLabel, type Bill } from "@/lib/api";
+import { clientFetch, dateLabel, shortDateLabel, sponsorName, type Bill } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
-const LatestBill = ({ num, title, sponsor, stage, updatedAt, href = "/bills" }) => (
-  <a className="bill-row" href={href}>
-    <img className="bill-seal" src="/ktsha.webp" alt="" loading="lazy" decoding="async"/>
-    <div className="bill-row-body">
-      <div className="bill-title">{num}: {title}</div>
-      <div className="bill-meta">
-        <span><Icon name="check" size={16}/>{stage}</span>
-        <span className="bill-house"><Icon name="building" size={16}/> HOUSE</span>
-        <span><Icon name="user" size={16}/>{sponsor}</span>
+const LatestBill = ({ num, title, sponsor, stage, updatedAt, href = "/bills" }) => {
+  const { t } = useI18n();
+  return (
+    <a className="bill-row" href={href}>
+      <img className="bill-seal" src="/ktsha.webp" alt="" loading="lazy" decoding="async"/>
+      <div className="bill-row-body">
+        <div className="bill-title">{num}: {title}</div>
+        <div className="bill-meta">
+          <span><Icon name="check" size={16}/>{stage}</span>
+          <span className="bill-house"><Icon name="building" size={16}/> {t("home.house")}</span>
+          <span><Icon name="user" size={16}/>{sponsor}</span>
+        </div>
+        <div className="bill-updated">{t("home.lastUpdated")} {dateLabel(updatedAt)}</div>
       </div>
-      <div className="bill-updated">Last Updated: {dateLabel(updatedAt)}</div>
-    </div>
-  </a>
-);
+    </a>
+  );
+};
 
-const MotionItem = ({ n, title, sponsor, when, status }) => (
-  <div className="motion-item">
-    <div className="motion-n mono">M/{n}</div>
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div className="motion-title">{title}</div>
-      <div className="bill-meta">
-        <span>{sponsor}</span>
-        <span className="divider-dot"/>
-        <span>{when}</span>
+const MotionItem = ({ n, title, sponsor, when, status }) => {
+  const { t } = useI18n();
+  const stageKey = `stage.${status}` as Parameters<typeof t>[0];
+  return (
+    <div className="motion-item">
+      <div className="motion-n mono">M/{n}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="motion-title">{title}</div>
+        <div className="bill-meta">
+          <span>{sponsor}</span>
+          <span className="divider-dot"/>
+          <span>{when}</span>
+        </div>
       </div>
+      <Status kind={status.toLowerCase()}>{t(stageKey)}</Status>
     </div>
-    <Status kind={status.toLowerCase()}>{stageLabel(status)}</Status>
-  </div>
-);
+  );
+};
 
 const useCountUp = (target: number, duration = 1100) => {
   const [count, setCount] = React.useState(0);
@@ -65,50 +73,60 @@ const StatItem = ({ n, label, icon }: { n: number; label: string; icon: string }
   );
 };
 
-const StatsBar = ({ totalBills, passedBills, motions, members }: { totalBills: number; passedBills: number; motions: number; members: number }) => (
-  <div className="stats-bar" aria-label="Assembly at a glance">
-    <div className="stats-bar-inner">
-      <StatItem n={totalBills} label="Bills Introduced" icon="doc"/>
-      <StatItem n={passedBills} label="Bills Passed" icon="check"/>
-      <StatItem n={motions} label="Motions Filed" icon="gavel"/>
-      <StatItem n={members} label="Assembly Members" icon="users"/>
+const StatsBar = ({ totalBills, passedBills, motions, members }: { totalBills: number; passedBills: number; motions: number; members: number }) => {
+  const { t } = useI18n();
+  return (
+    <div className="stats-bar" aria-label="Assembly at a glance">
+      <div className="stats-bar-inner">
+        <StatItem n={totalBills} label={t("home.billsIntroduced")} icon="doc"/>
+        <StatItem n={passedBills} label={t("home.billsPassed")} icon="check"/>
+        <StatItem n={motions} label={t("home.motionsFiled")} icon="gavel"/>
+        <StatItem n={members} label={t("home.assemblyMembers")} icon="users"/>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
-const HomeCtaStrip = () => (
-  <div className="home-cta">
-    <div className="home-cta-inner">
-      <div className="home-cta-badge"><Icon name="shield" size={13}/> Open Government Initiative</div>
-      <h2 className="home-cta-title serif">Follow every bill from introduction to assent</h2>
-      <p className="home-cta-body">LegisTrack makes Katsina State Assembly records accessible to every citizen. Create a free account to save bills, receive notifications on key votes, and contact your representative directly.</p>
-      <div className="home-cta-actions">
-        <a href="/account" className="btn btn-gold">Create free account</a>
-        <a href="/bills" className="btn home-cta-ghost">Browse all bills <Icon name="arrow" size={14}/></a>
+const HomeCtaStrip = () => {
+  const { t } = useI18n();
+  return (
+    <div className="home-cta">
+      <div className="home-cta-inner">
+        <div className="home-cta-badge"><Icon name="shield" size={13}/> {t("home.cta.badge")}</div>
+        <h2 className="home-cta-title serif">{t("home.cta.title")}</h2>
+        <p className="home-cta-body">{t("home.cta.body")}</p>
+        <div className="home-cta-actions">
+          <a href="/account" className="btn btn-gold">{t("home.cta.createAccount")}</a>
+          <a href="/bills" className="btn home-cta-ghost">{t("home.cta.browseAll")} <Icon name="arrow" size={14}/></a>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
-const CommitteeCard = ({ name, chair, bills, members, accent }) => (
-  <a href="/committees" className="com-card card hover">
-    <div className="com-accent" style={{ background: accent }}/>
-    <div className="com-body">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 8 }}>
-        <div className="com-name serif">{name}</div>
-        <Icon name="chevR" size={16}/>
+const CommitteeCard = ({ name, chair, bills, members, accent }) => {
+  const { t } = useI18n();
+  return (
+    <a href="/committees" className="com-card card hover">
+      <div className="com-accent" style={{ background: accent }}/>
+      <div className="com-body">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 8 }}>
+          <div className="com-name serif">{name}</div>
+          <Icon name="chevR" size={16}/>
+        </div>
+        <div className="com-chair">{t("home.committee.chair")} · <b>{chair}</b></div>
+        <div className="com-stats">
+          <span><b>{bills}</b> {t(bills !== 1 ? "home.committee.reports" : "home.committee.report")}</span>
+          <span className="divider-dot"/>
+          <span><b>{members}</b> {t(members !== 1 ? "home.committee.members" : "home.committee.member")}</span>
+        </div>
       </div>
-      <div className="com-chair">Chair · <b>{chair}</b></div>
-      <div className="com-stats">
-        <span><b>{bills}</b> report{bills !== 1 ? "s" : ""}</span>
-        <span className="divider-dot"/>
-        <span><b>{members}</b> member{members !== 1 ? "s" : ""}</span>
-      </div>
-    </div>
-  </a>
-);
+    </a>
+  );
+};
 
 const Home = () => {
+  const { t } = useI18n();
   const [metrics, setMetrics] = React.useState({ totalBills: 0, passedBills: 0, motions: 0, members: 0 });
   const [recentBills, setRecentBills] = React.useState<Bill[]>([]);
   const [motions, setMotions] = React.useState<any[]>([]);
@@ -144,11 +162,9 @@ const Home = () => {
           <div className="hero-content">
             <div className="hero-copy">
               <h1 className="serif hero-title">
-                Track Bills. Follow Motions. <span>Understand the Assembly.</span>
+                {t("home.heroTitle")} <span>{t("home.heroTitleSpan")}</span>
               </h1>
-              <p className="hero-lead">
-                Access structured, up-to-date information on bills, motions, committees, and members of the Katsina State House of Assembly in one place.
-              </p>
+              <p className="hero-lead">{t("home.heroLead")}</p>
             </div>
             <HeroLegislationAnimation/>
           </div>
@@ -156,7 +172,7 @@ const Home = () => {
           <div className="hero-search">
             <PowerSearch/>
             <div className="hero-scroll-hint" aria-hidden="true">
-              <span>SCROLL DOWN</span>
+              <span>{t("home.scrollDown")}</span>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M10 3v14M4 11l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -172,10 +188,10 @@ const Home = () => {
           <section className="card col-8">
             <div className="card-head">
               <div>
-                <div className="ttl-xs">Latest Bills</div>
-                <h2 className="serif">Recently introduced</h2>
+                <div className="ttl-xs">{t("home.latestBills")}</div>
+                <h2 className="serif">{t("home.recentlyIntroduced")}</h2>
               </div>
-              <a className="head-link" href="/bills">View all <Icon name="arrow" size={13}/></a>
+              <a className="head-link" href="/bills">{t("home.viewAll")} <Icon name="arrow" size={13}/></a>
             </div>
             <div className="bills-list">
               {recentBills.length ? recentBills.slice(0, 6).map((bill) => (
@@ -185,28 +201,30 @@ const Home = () => {
                   num={bill.billNo}
                   title={bill.title}
                   sponsor={sponsorName(bill.sponsor)}
-                  stage={stageLabel(bill.stage)}
+                  stage={t(`stage.${bill.stage}` as Parameters<typeof t>[0])}
                   updatedAt={bill.lastActionAt || bill.updatedAt}
                 />
               )) : (
                 <div className="ad-empty" style={{ padding: "32px 0" }}>
                   <Icon name="doc" size={28}/>
-                  <p>No bills published yet.</p>
+                  <p>{t("home.noBillsYet")}</p>
                 </div>
               )}
             </div>
             <div className="card-foot">
-              <a href="/bills" className="more">See all {metrics.totalBills > 0 ? metrics.totalBills.toLocaleString("en-NG") : ""} bills <Icon name="arrow" size={14}/></a>
+              <a href="/bills" className="more">
+                {t("home.seeAll")} {metrics.totalBills > 0 ? metrics.totalBills.toLocaleString("en-NG") : ""} {t("home.billsSuffix")} <Icon name="arrow" size={14}/>
+              </a>
             </div>
           </section>
 
           <aside className="card col-4">
             <div className="card-head">
               <div>
-                <div className="ttl-xs">Recent Motions</div>
-                <h2 className="serif">On the floor</h2>
+                <div className="ttl-xs">{t("home.recentMotions")}</div>
+                <h2 className="serif">{t("home.onTheFloor")}</h2>
               </div>
-              <a className="head-link" href="/motions">View all <Icon name="arrow" size={13}/></a>
+              <a className="head-link" href="/motions">{t("home.viewAll")} <Icon name="arrow" size={13}/></a>
             </div>
             <div className="motions-list">
               {motions.length ? motions.map((motion: any, index) => (
@@ -221,12 +239,12 @@ const Home = () => {
               )) : (
                 <div className="ad-empty" style={{ padding: "32px 0" }}>
                   <Icon name="gavel" size={24}/>
-                  <p style={{ fontSize: 13 }}>No motions published yet.</p>
+                  <p style={{ fontSize: 13 }}>{t("home.noMotionsYet")}</p>
                 </div>
               )}
             </div>
             <div className="card-foot">
-              <a href="/motions" className="more">All motions <Icon name="arrow" size={14}/></a>
+              <a href="/motions" className="more">{t("home.allMotions")} <Icon name="arrow" size={14}/></a>
             </div>
           </aside>
 
@@ -234,10 +252,10 @@ const Home = () => {
             <section className="col-12 committees-section">
               <div className="section-head">
                 <div>
-                  <div className="ttl-xs">Featured Committees</div>
-                  <h2 className="serif" style={{ marginTop: 4 }}>Where the work gets done</h2>
+                  <div className="ttl-xs">{t("home.featuredCommittees")}</div>
+                  <h2 className="serif" style={{ marginTop: 4 }}>{t("home.whereWorkGetsDone")}</h2>
                 </div>
-                <a className="more" href="/committees">All committees <Icon name="arrow" size={14}/></a>
+                <a className="more" href="/committees">{t("home.allCommittees")} <Icon name="arrow" size={14}/></a>
               </div>
               <div className="committees-grid">
                 {committees.map((committee) => (

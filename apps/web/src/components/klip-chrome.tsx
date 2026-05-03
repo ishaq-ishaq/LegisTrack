@@ -43,6 +43,8 @@ export const Icon = ({ name, size = 18, stroke = 1.75 }) => {
     alert: <><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></>,
     more: <><path d="M5 12h.01M12 12h.01M19 12h.01"/></>,
     language: <><path d="M5 8h10"/><path d="M9 4v4"/><path d="M11 8c-.8 4-3.2 6.6-6 8"/><path d="M6.5 11c1.1 2 2.7 3.6 5.5 5"/><path d="M13 20l4-9 4 9"/><path d="M14.5 17h5"/></>,
+    loader: <><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></>,
+    star:   <><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></>,
   };
   return <svg {...common}>{paths[name]}</svg>;
 };

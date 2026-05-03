@@ -4,8 +4,9 @@ import React from "react";
 import { use } from "react";
 import { useRouter } from "next/navigation";
 import { Footer, Header, Icon, Status, TopStrip } from "@/components/klip-chrome";
-import { API_URL, assemblyDisplayName, billStatusKind, clientFetch, shortDateLabel, stageLabel } from "@/lib/api";
+import { API_URL, assemblyDisplayName, billStatusKind, clientFetch, shortDateLabel } from "@/lib/api";
 import { getPublicUser, publicAccountFetch } from "@/lib/public-account";
+import { useI18n } from "@/lib/i18n";
 
 const mediaSrc = (url: string) => url.startsWith("/") ? `${API_URL}${url}` : url;
 
@@ -35,6 +36,7 @@ const LeaderCheck = () => (
 );
 
 function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }) {
+  const { t } = useI18n();
   const router = useRouter();
   const user = getPublicUser();
   const [saving, setSaving] = React.useState(false);
@@ -62,7 +64,7 @@ function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }
           priority: form.get("priority") || "NORMAL"
         })
       });
-      setResult({ ok: true, text: "Message sent. You can track replies in your account." });
+      setResult({ ok: true, text: t("member.compose.sent") });
     } catch (err: any) {
       setResult({ ok: false, text: err.message || "Could not send message." });
     } finally {
@@ -75,10 +77,10 @@ function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }
   return (
     <>
       <div className="drawer-overlay" onClick={onClose}/>
-      <div className="drawer" role="dialog" aria-modal="true" aria-label={`Write to ${displayName}`}>
+      <div className="drawer" role="dialog" aria-modal="true" aria-label={`${t("member.compose.writeToPrefix")}${displayName}`}>
         <div className="drawer-head">
           <Icon name="bell" size={18}/>
-          <h2>Write to {displayName}</h2>
+          <h2>{t("member.compose.writeToPrefix")}{displayName}</h2>
           <button className="sub-close" onClick={onClose} aria-label="Close" style={{ position: "static", marginLeft: "auto" }}>
             <Icon name="x" size={16}/>
           </button>
@@ -88,8 +90,8 @@ function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }
           <div className="drawer-body">
             <div className="ad-empty" style={{ padding: "40px 0" }}>
               <Icon name="lock" size={32}/>
-              <p>You must be signed in to write to a member.</p>
-              <a href="/account" className="btn btn-primary" style={{ marginTop: 12 }}>Sign in or register</a>
+              <p>{t("member.compose.mustSignIn")}</p>
+              <a href="/account" className="btn btn-primary" style={{ marginTop: 12 }}>{t("member.compose.signIn")}</a>
             </div>
           </div>
         ) : result?.ok ? (
@@ -97,44 +99,44 @@ function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }
             <div className="ad-empty" style={{ padding: "40px 0", color: "var(--green-800)" }}>
               <Icon name="check" size={32}/>
               <p style={{ color: "var(--green-800)" }}>{result.text}</p>
-              <a href="/account" className="btn btn-ghost" style={{ marginTop: 12 }}>View my messages</a>
+              <a href="/account" className="btn btn-ghost" style={{ marginTop: 12 }}>{t("member.compose.viewMessages")}</a>
             </div>
           </div>
         ) : (
           <form onSubmit={submit} style={{ display: "contents" }}>
             <div className="drawer-body">
               <label className="sub-form" style={{ gap: 4 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>Subject</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>{t("member.compose.subject")}</span>
                 <input
                   name="subject"
                   className="sub-form input"
                   style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "11px 12px", font: "inherit", color: "var(--ink-900)", background: "#fff", width: "100%" }}
                   minLength={3}
                   maxLength={160}
-                  placeholder="Brief subject line"
+                  placeholder={t("member.compose.subjectPlaceholder")}
                   required
                 />
               </label>
               <label className="sub-form" style={{ gap: 4 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>Message</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>{t("member.compose.message")}</span>
                 <textarea
                   name="body"
                   style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "11px 12px", font: "inherit", color: "var(--ink-900)", background: "#fff", width: "100%", resize: "vertical", minHeight: 140 }}
                   minLength={10}
                   maxLength={5000}
-                  placeholder={`Write your message to ${displayName}…`}
+                  placeholder={`${t("member.compose.messagePlaceholderPrefix")}${displayName}…`}
                   required
                 />
               </label>
               <label className="sub-form" style={{ gap: 4 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>Priority</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-500)" }}>{t("member.compose.priority")}</span>
                 <select
                   name="priority"
                   style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "11px 12px", font: "inherit", color: "var(--ink-900)", background: "#fff", width: "100%" }}
                 >
-                  <option value="NORMAL">Normal</option>
-                  <option value="HIGH">High</option>
-                  <option value="URGENT">Urgent</option>
+                  <option value="NORMAL">{t("member.compose.normal")}</option>
+                  <option value="HIGH">{t("member.compose.high")}</option>
+                  <option value="URGENT">{t("member.compose.urgent")}</option>
                 </select>
               </label>
               {result && !result.ok && (
@@ -145,9 +147,9 @@ function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }
             </div>
             <div className="drawer-foot">
               <button type="submit" className="btn btn-primary" disabled={saving} style={{ flex: 1 }}>
-                {saving ? "Sending…" : "Send message"}
+                {saving ? t("member.compose.sending") : t("member.compose.send")}
               </button>
-              <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+              <button type="button" className="btn btn-ghost" onClick={onClose}>{t("member.compose.cancel")}</button>
             </div>
           </form>
         )}
@@ -158,6 +160,7 @@ function ComposeDrawer({ member, onClose }: { member: any; onClose: () => void }
 
 const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = use(params);
+  const { t } = useI18n();
   const [member, setMember] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
   const [notFound, setNotFound] = React.useState(false);
@@ -192,7 +195,7 @@ const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
         <div className="pg-head-inner">
           <nav className="breadcrumb">
             <a href="/">Home</a> <Icon name="chevR" size={12}/>
-            <a href="/members">Members</a> <Icon name="chevR" size={12}/>
+            <a href="/members">{t("members.title")}</a> <Icon name="chevR" size={12}/>
             <span>{loading ? "…" : notFound ? "Not found" : member?.fullName}</span>
           </nav>
         </div>
@@ -201,23 +204,22 @@ const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
       <main style={{ maxWidth: 1000, margin: "0 auto", padding: "0 24px 48px" }}>
         {loading ? (
           <div className="ad-empty" style={{ padding: "80px 0" }}>
-            <Icon name="clock" size={36}/><p>Loading member profile…</p>
+            <Icon name="clock" size={36}/><p>{t("member.loading")}</p>
           </div>
         ) : notFound || !member ? (
           <div className="ad-empty" style={{ padding: "80px 0" }}>
-            <Icon name="users" size={36}/><p>Member not found.</p>
-            <a href="/members" className="btn btn-ghost" style={{ marginTop: 16, display: "inline-flex" }}>← Back to members</a>
+            <Icon name="users" size={36}/><p>{t("member.notFound")}</p>
+            <a href="/members" className="btn btn-ghost" style={{ marginTop: 16, display: "inline-flex" }}>{t("member.backToMembers")}</a>
           </div>
         ) : (
           <>
-            {/* Hero card */}
             <div className="card mb-hero">
               <div className="mb-hero-top">
                 <div className="mb-hero-avatar">
                   {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" /> : initials}
                 </div>
                 <div className="mb-hero-info">
-                  <div className="ttl-xs" style={{ marginBottom: 6 }}>Member of the House</div>
+                  <div className="ttl-xs" style={{ marginBottom: 6 }}>{t("member.ofHouse")}</div>
                   <h1 className="serif mb-hero-name">{displayName}</h1>
                   {member.position && (
                     <div className="mb-hero-pos">
@@ -247,25 +249,24 @@ const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
                     style={{ marginTop: 12, fontSize: 12, padding: "7px 14px", whiteSpace: "nowrap" }}
                     onClick={() => setComposing(true)}
                   >
-                    <Icon name="bell" size={13}/> Write to member
+                    <Icon name="bell" size={13}/> {t("member.writeTo")}
                   </button>
                 </div>
               </div>
 
               {member.biography && (
                 <div className="mb-hero-bio">
-                  <div className="ttl-xs" style={{ marginBottom: 10 }}>Biography</div>
+                  <div className="ttl-xs" style={{ marginBottom: 10 }}>{t("member.biography")}</div>
                   <p style={{ color: "var(--ink-700)", lineHeight: 1.65, margin: 0 }}>{member.biography}</p>
                 </div>
               )}
             </div>
 
             <div className="mb-detail-grid">
-              {/* Committee memberships */}
               {committees.length > 0 && (
                 <section className="card bd-section">
                   <div className="bd-section-head">
-                    <h2 className="serif">Committee Memberships</h2>
+                    <h2 className="serif">{t("member.committeeMemberships")}</h2>
                   </div>
                   <div style={{ padding: "12px 24px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
                     {committees.map((cm: any) => (
@@ -283,27 +284,29 @@ const MemberDetail = ({ params }: { params: Promise<{ id: string }> }) => {
                 </section>
               )}
 
-              {/* Sponsored bills */}
               {bills.length > 0 && (
                 <section className="card bd-section">
                   <div className="bd-section-head">
-                    <h2 className="serif">Sponsored Bills</h2>
+                    <h2 className="serif">{t("member.sponsoredBills")}</h2>
                   </div>
                   <div style={{ padding: "0 0 8px" }}>
-                    {bills.map((bill: any) => (
-                      <a key={bill.id} href={`/bills/${bill.id}`} className="bill-row">
-                        <div className="bill-num mono">{bill.billNo}</div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="bill-title">{bill.title}</div>
-                          <div className="bill-meta">
-                            <span>{stageLabel(bill.stage)}</span>
-                            <span className="divider-dot"/>
-                            <span>{shortDateLabel(bill.updatedAt)}</span>
+                    {bills.map((bill: any) => {
+                      const stageKey = `stage.${bill.stage}` as Parameters<typeof t>[0];
+                      return (
+                        <a key={bill.id} href={`/bills/${bill.id}`} className="bill-row">
+                          <div className="bill-num mono">{bill.billNo}</div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="bill-title">{bill.title}</div>
+                            <div className="bill-meta">
+                              <span>{t(stageKey)}</span>
+                              <span className="divider-dot"/>
+                              <span>{shortDateLabel(bill.updatedAt)}</span>
+                            </div>
                           </div>
-                        </div>
-                        <Status kind={billStatusKind(bill.stage)}>{billStatusKind(bill.stage)}</Status>
-                      </a>
-                    ))}
+                          <Status kind={billStatusKind(bill.stage)}>{billStatusKind(bill.stage)}</Status>
+                        </a>
+                      );
+                    })}
                   </div>
                 </section>
               )}
