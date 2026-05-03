@@ -2,8 +2,11 @@ import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { compare, hash } from "bcryptjs";
+import { unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { uploadDir } from "../common/uploads";
 import { PrismaService } from "../prisma/prisma.service";
-import { LoginDto, PublicRegisterDto } from "./dto";
+import { LoginDto, PublicRegisterDto, UpdatePublicProfileDto } from "./dto";
 
 @Injectable()
 export class AuthService {
@@ -117,6 +120,40 @@ export class AuthService {
     };
   }
 
+  async updateProfile(accountId: string, dto: UpdatePublicProfileDto) {
+    const data: { name?: string; bio?: string } = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.bio !== undefined) data.bio = dto.bio.trim();
+
+    const account = await this.prisma.publicAccount.update({
+      where: { id: accountId },
+      data
+    });
+
+    return this.publicSession(account);
+  }
+
+  async uploadPhoto(accountId: string, file: Express.Multer.File) {
+    const existing = await this.prisma.publicAccount.findUnique({
+      where: { id: accountId },
+      select: { photoUrl: true }
+    });
+
+    if (existing?.photoUrl) {
+      const oldFilename = existing.photoUrl.replace("/uploads/", "");
+      const oldPath = join(uploadDir(), oldFilename);
+      unlink(oldPath).catch(() => {});
+    }
+
+    const photoUrl = `/uploads/${file.filename}`;
+    const account = await this.prisma.publicAccount.update({
+      where: { id: accountId },
+      data: { photoUrl }
+    });
+
+    return this.publicSession(account);
+  }
+
   private async publicSession(account: { id: string; email: string; name: string }) {
     const fullAccount = await this.prisma.publicAccount.findUnique({
       where: { id: account.id },
@@ -138,6 +175,8 @@ export class AuthService {
         name: account.name,
         email: account.email,
         role: "PUBLIC",
+        photoUrl: fullAccount.photoUrl ?? null,
+        bio: fullAccount.bio ?? null,
         lgaId: fullAccount.lgaId,
         wardId: fullAccount.wardId,
         pollingUnitId: fullAccount.pollingUnitId,

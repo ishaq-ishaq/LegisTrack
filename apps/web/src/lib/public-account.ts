@@ -11,6 +11,8 @@ export type PublicUser = {
   name: string;
   email: string;
   role: string;
+  photoUrl?: string | null;
+  bio?: string | null;
   lgaId?: string | null;
   wardId?: string | null;
   pollingUnitId?: string | null;

@@ -212,7 +212,6 @@ export const Footer = () => {
       </div>
       <div className="footer-bar">
         <div>© {t("footer.copyright")}</div>
-        <div>{t("footer.version")}</div>
       </div>
     </footer>
   );

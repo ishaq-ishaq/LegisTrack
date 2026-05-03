@@ -10,26 +10,43 @@ type Section = "overview" | "messages" | "bills" | "motions" | "committees" | "p
 
 const statusLabel = (status?: string) => (status || "NEW").toLowerCase().replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
-function LoginCard({ error, loading, onSubmit }: { error: string; loading: boolean; onSubmit: (event: React.FormEvent<HTMLFormElement>) => void }) {
+const STATUS_KIND: Record<string, string> = {
+  RESPONDED: "passed",
+  CLOSED: "assented",
+  OPEN: "committee",
+  NEW: "pending",
+};
+
+function EmptyState({ icon, children }: { icon?: string; children: React.ReactNode }) {
   return (
-    <main className="ud-auth-page">
-      <div className="sub-auth card">
-        <div className="ttl-xs">Representative Account</div>
-        <h2 className="serif">Member login</h2>
-        <p className="sub-copy">Sign in to manage constituent messages and review your legislative work.</p>
-        <form className="sub-form" onSubmit={onSubmit}>
-          <label><span>Email address</span><input name="email" type="email" maxLength={160} required autoComplete="email"/></label>
-          <label><span>Password</span><input name="password" type="password" minLength={8} maxLength={128} required autoComplete="current-password"/></label>
-          {error && <div className="sub-error">{error}</div>}
-          <button className="btn btn-primary" disabled={loading}>{loading ? "Please wait..." : "Login"}</button>
-        </form>
-      </div>
-    </main>
+    <div className="ud-notice-empty">
+      {icon && <div className="ud-empty-icon"><Icon name={icon} size={22}/></div>}
+      <p>{children}</p>
+    </div>
   );
 }
 
-function EmptyState({ children }: { children: React.ReactNode }) {
-  return <div className="ud-notice-empty"><p>{children}</p></div>;
+function StatusPill({ status }: { status?: string }) {
+  const s = (status || "NEW").toUpperCase();
+  const colorMap: Record<string, { bg: string; color: string }> = {
+    NEW:       { bg: "var(--info-bg)",   color: "var(--info)" },
+    OPEN:      { bg: "var(--warn-bg)",   color: "var(--warn)" },
+    RESPONDED: { bg: "var(--ok-bg)",     color: "var(--ok)" },
+    CLOSED:    { bg: "var(--muted-bg)",  color: "var(--muted)" },
+  };
+  const style = colorMap[s] || colorMap.NEW;
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 5,
+      padding: "3px 8px", borderRadius: 999,
+      background: style.bg, color: style.color,
+      fontSize: 11, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase",
+      whiteSpace: "nowrap",
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: style.color, display: "inline-block" }}/>
+      {statusLabel(s)}
+    </span>
+  );
 }
 
 function WorkItem({ title, meta, status, children }: { title: string; meta: string; status?: React.ReactNode; children?: React.ReactNode }) {
@@ -63,10 +80,7 @@ export default function MemberDashboardPage() {
   const loadDashboard = React.useCallback(async (filter = statusFilter) => {
     const stored = getMemberUser();
     setUser(stored);
-    if (!stored) {
-      setLoading(false);
-      return;
-    }
+    if (!stored) { setLoading(false); return; }
 
     const [overviewData, messageData, billData, motionData, committeeData] = await Promise.all([
       memberFetch<any>("/member-dashboard/overview"),
@@ -85,11 +99,7 @@ export default function MemberDashboardPage() {
   }, [statusFilter]);
 
   React.useEffect(() => {
-    loadDashboard().catch(() => {
-      clearMemberSession();
-      setUser(null);
-      setLoading(false);
-    });
+    loadDashboard().catch(() => { clearMemberSession(); setUser(null); setLoading(false); });
   }, [loadDashboard]);
 
   React.useEffect(() => {
@@ -102,10 +112,7 @@ export default function MemberDashboardPage() {
     setLoading(true);
     const form = new FormData(event.currentTarget);
     try {
-      const data = await memberAuth({
-        email: String(form.get("email") || ""),
-        password: String(form.get("password") || "")
-      });
+      const data = await memberAuth({ email: String(form.get("email") || ""), password: String(form.get("password") || "") });
       setUser(data.user);
       await loadDashboard("");
     } catch (e: any) {
@@ -126,10 +133,7 @@ export default function MemberDashboardPage() {
   async function sendReply(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !reply.trim()) return;
-    const data = await memberFetch<any>(`/member-dashboard/messages/${selected.id}/replies`, {
-      method: "POST",
-      body: JSON.stringify({ body: reply })
-    });
+    const data = await memberFetch<any>(`/member-dashboard/messages/${selected.id}/replies`, { method: "POST", body: JSON.stringify({ body: reply }) });
     setSelected(data);
     setReply("");
     await loadDashboard();
@@ -137,23 +141,14 @@ export default function MemberDashboardPage() {
 
   async function updateStatus(status: string) {
     if (!selected) return;
-    const data = await memberFetch<any>(`/member-dashboard/messages/${selected.id}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status })
-    });
+    const data = await memberFetch<any>(`/member-dashboard/messages/${selected.id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
     setSelected(data);
     await loadDashboard();
   }
 
   function logout() {
     clearMemberSession();
-    setUser(null);
-    setOverview(null);
-    setMessages([]);
-    setBills([]);
-    setMotions([]);
-    setCommittees([]);
-    setSelected(null);
+    setUser(null); setOverview(null); setMessages([]); setBills([]); setMotions([]); setCommittees([]); setSelected(null);
   }
 
   if (!user) {
@@ -177,17 +172,18 @@ export default function MemberDashboardPage() {
   const member = overview?.member || user.member || {};
   const displayName = `${member.title ? `${member.title} ` : ""}${member.fullName || user.name}`;
   const latestMessages = messages.slice(0, 4);
-  const latestBills = bills.slice(0, 3);
-  const latestMotions = motions.slice(0, 3);
+  const openCount = metrics.open || 0;
 
   const navItems: Array<{ id: Section; label: string; icon: string }> = [
-    { id: "overview", label: "Overview", icon: "home" },
-    { id: "messages", label: "Messages", icon: "bell" },
-    { id: "bills", label: "Bills", icon: "doc" },
-    { id: "motions", label: "Motions", icon: "gavel" },
-    { id: "committees", label: "Committees", icon: "users" },
-    { id: "profile", label: "Profile", icon: "user" }
+    { id: "overview",    label: "Overview",    icon: "home" },
+    { id: "messages",    label: "Messages",    icon: "bell" },
+    { id: "bills",       label: "Bills",       icon: "doc" },
+    { id: "motions",     label: "Motions",     icon: "gavel" },
+    { id: "committees",  label: "Committees",  icon: "users" },
+    { id: "profile",     label: "Profile",     icon: "user" },
   ];
+
+  const sectionTitle = active === "overview" ? "Overview" : navItems.find(i => i.id === active)?.label ?? "";
 
   return (
     <div className="page">
@@ -197,71 +193,111 @@ export default function MemberDashboardPage() {
           <span>Katsina LegisTrack</span>
         </a>
         <div className="dash-topbar-meta">
-          <span>Member Dashboard</span>
-          <strong>{displayName}</strong>
-          <button type="button" className="dash-bell" onClick={() => setActive("messages")} aria-label={`${metrics.open || 0} notifications`}>
+          <span className="dash-topbar-label">Member Dashboard</span>
+          <strong className="dash-topbar-name">{displayName}</strong>
+          <button type="button" className="dash-bell" onClick={() => setActive("messages")} aria-label={`${openCount} notifications`}>
             <Icon name="bell" size={18}/>
-            {(metrics.open || 0) > 0 ? <em>{metrics.open > 9 ? "9+" : metrics.open}</em> : null}
+            {openCount > 0 ? <em>{openCount > 9 ? "9+" : openCount}</em> : null}
           </button>
-          <button type="button" onClick={logout}>Logout</button>
+          <button type="button" className="dash-logout-btn" onClick={logout}>Logout</button>
         </div>
       </div>
+
       <div className="ud-shell">
         <aside className="ud-side">
           <nav className="ud-nav" aria-label="Representative dashboard">
+            <div className="ud-nav-section">Navigation</div>
             {navItems.map(item => (
-              <button key={item.id} type="button" className={active === item.id ? "active" : ""} onClick={() => setActive(item.id)}>
-                <Icon name={item.icon} size={19}/><span>{item.label}</span>
+              <button key={item.id} type="button" className={`ud-nav-btn${active === item.id ? " active" : ""}`} onClick={() => setActive(item.id)}>
+                <span className={`ud-nav-icon${active === item.id ? " active" : ""}`}><Icon name={item.icon} size={16}/></span>
+                <span>{item.label}</span>
+                {item.id === "messages" && openCount > 0 && (
+                  <span className="ud-nav-badge">{openCount > 9 ? "9+" : openCount}</span>
+                )}
               </button>
             ))}
-            <button type="button" onClick={logout}><Icon name="logout" size={19}/><span>Logout</span></button>
           </nav>
           <div className="ud-user-card">
-            <strong>{displayName}</strong>
-            <span>{member.constituency || user.email}</span>
+            <div className="ud-user-avatar">{displayName.charAt(0).toUpperCase()}</div>
+            <div>
+              <strong>{displayName}</strong>
+              <span>{member.constituency || user.email}</span>
+            </div>
           </div>
         </aside>
 
         <main className="ud-main">
-          <section className="ud-title">
-            <h1>{active === "overview" ? "Member Dashboard" : navItems.find(item => item.id === active)?.label}</h1>
-            <p>{member.constituency ? `${member.constituency} Constituency` : "Manage representative account activity."}</p>
-          </section>
+          <div className="ud-title">
+            <div className="ttl-xs">{member.constituency ? `${member.constituency} Constituency` : "Representative"}</div>
+            <h1>{sectionTitle}</h1>
+          </div>
 
           {active === "overview" && (
             <>
               <div className="ud-stats">
-                <div className="ud-stat"><div className="ud-stat-icon green"><Icon name="bell" size={22}/></div><div className="ud-stat-value">{metrics.open || 0}</div><div className="ud-stat-label">Open Messages</div></div>
-                <div className="ud-stat"><div className="ud-stat-icon green"><Icon name="doc" size={22}/></div><div className="ud-stat-value">{metrics.bills || 0}</div><div className="ud-stat-label">Sponsored Bills</div></div>
-                <div className="ud-stat"><div className="ud-stat-icon green"><Icon name="gavel" size={22}/></div><div className="ud-stat-value">{metrics.motions || 0}</div><div className="ud-stat-label">Sponsored Motions</div></div>
-                <div className="ud-stat"><div className="ud-stat-icon green"><Icon name="users" size={22}/></div><div className="ud-stat-value">{metrics.committees || 0}</div><div className="ud-stat-label">Committees</div></div>
+                <div className="ud-stat">
+                  <div className="ud-stat-icon"><Icon name="bell" size={20}/></div>
+                  <div className="ud-stat-body">
+                    <div className="ud-stat-value">{openCount}</div>
+                    <div className="ud-stat-label">Open Messages</div>
+                  </div>
+                </div>
+                <div className="ud-stat">
+                  <div className="ud-stat-icon"><Icon name="doc" size={20}/></div>
+                  <div className="ud-stat-body">
+                    <div className="ud-stat-value">{metrics.bills || 0}</div>
+                    <div className="ud-stat-label">Sponsored Bills</div>
+                  </div>
+                </div>
+                <div className="ud-stat">
+                  <div className="ud-stat-icon"><Icon name="gavel" size={20}/></div>
+                  <div className="ud-stat-body">
+                    <div className="ud-stat-value">{metrics.motions || 0}</div>
+                    <div className="ud-stat-label">Sponsored Motions</div>
+                  </div>
+                </div>
+                <div className="ud-stat">
+                  <div className="ud-stat-icon"><Icon name="users" size={20}/></div>
+                  <div className="ud-stat-body">
+                    <div className="ud-stat-value">{metrics.committees || 0}</div>
+                    <div className="ud-stat-label">Committee Roles</div>
+                  </div>
+                </div>
               </div>
 
               <div className="md-overview-grid">
                 <section className="ud-panel">
                   <div className="ud-panel-head">
                     <h2>Recent Messages</h2>
-                    <button className="act-btn" type="button" onClick={() => setActive("messages")}>Manage</button>
+                    <button className="act-btn" type="button" onClick={() => setActive("messages")}>View all →</button>
                   </div>
                   <div className="md-mini-list">
                     {latestMessages.map(message => (
                       <button key={message.id} type="button" onClick={() => openMessage(message.id)}>
-                        <strong>{message.subject}</strong>
-                        <span>{message.account?.name} · {statusLabel(message.status)} · {dateLabel(message.updatedAt)}</span>
+                        <span className="md-mini-subject">{message.subject}</span>
+                        <span className="md-mini-meta">
+                          <span>{message.account?.name} · {message.lga?.name}</span>
+                          <StatusPill status={message.status}/>
+                          <span className="md-mini-date">{dateLabel(message.updatedAt)}</span>
+                        </span>
                       </button>
                     ))}
-                    {!latestMessages.length && <EmptyState>No constituent messages yet.</EmptyState>}
+                    {!latestMessages.length && <EmptyState icon="bell">No constituent messages yet.</EmptyState>}
                   </div>
                 </section>
 
                 <section className="ud-panel">
-                  <div className="ud-panel-head">
-                    <h2>Legislative Work</h2>
-                  </div>
+                  <div className="ud-panel-head"><h2>Legislative Work</h2></div>
                   <div className="md-legis-summary">
-                    <button type="button" onClick={() => setActive("bills")}><strong>{metrics.activeBills || 0}</strong><span>Active bills</span></button>
-                    <button type="button" onClick={() => setActive("motions")}><strong>{metrics.adoptedMotions || 0}</strong><span>Adopted motions</span></button>
-                    <button type="button" onClick={() => setActive("committees")}><strong>{metrics.committees || 0}</strong><span>Committee roles</span></button>
+                    <button type="button" onClick={() => setActive("bills")}>
+                      <strong>{metrics.activeBills || 0}</strong><span>Active bills</span>
+                    </button>
+                    <button type="button" onClick={() => setActive("motions")}>
+                      <strong>{metrics.adoptedMotions || 0}</strong><span>Adopted motions</span>
+                    </button>
+                    <button type="button" onClick={() => setActive("committees")}>
+                      <strong>{metrics.committees || 0}</strong><span>Committee roles</span>
+                    </button>
                   </div>
                 </section>
               </div>
@@ -286,22 +322,25 @@ export default function MemberDashboardPage() {
                     <button key={message.id} className={selected?.id === message.id ? "active" : ""} onClick={() => openMessage(message.id)}>
                       <strong>{message.subject}</strong>
                       <span>{message.account?.name} · {message.lga?.name}</span>
-                      <small>{statusLabel(message.status)} · {dateLabel(message.updatedAt)}</small>
+                      <span className="ud-thread-foot">
+                        <StatusPill status={message.status}/>
+                        <small>{dateLabel(message.updatedAt)}</small>
+                      </span>
                     </button>
                   ))}
-                  {!messages.length && <div className="ud-sub-empty" style={{ padding: 24 }}>No messages found.</div>}
+                  {!messages.length && <div style={{ padding: 24 }}><EmptyState icon="bell">No messages found.</EmptyState></div>}
                 </div>
                 <div className="ud-thread-detail">
                   {!selected ? (
-                    <EmptyState>Select a message to view and respond.</EmptyState>
+                    <EmptyState icon="bell">Select a message to view and respond.</EmptyState>
                   ) : (
                     <>
                       <div className="ud-thread-head">
                         <div>
                           <h3>{selected.subject}</h3>
-                          <p>{selected.account?.name} · {selected.lga?.name} · {selected.ward?.name} · {selected.pollingUnit?.code}</p>
+                          <p>{selected.account?.name} · {selected.lga?.name} · {selected.ward?.name}</p>
                         </div>
-                        <Status kind={selected.status === "RESPONDED" ? "passed" : selected.status === "CLOSED" ? "assented" : "pending"}>{statusLabel(selected.status)}</Status>
+                        <StatusPill status={selected.status}/>
                       </div>
                       <div className="ud-thread-bubble">
                         <strong>{selected.account?.name}</strong>
@@ -315,13 +354,13 @@ export default function MemberDashboardPage() {
                           <small>{dateLabel(item.createdAt)}</small>
                         </div>
                       ))}
-                      <div className="row-actions" style={{ marginTop: 14, marginBottom: 10 }}>
-                        <button className="act-btn" type="button" onClick={() => updateStatus("OPEN")}>Open</button>
-                        <button className="act-btn" type="button" onClick={() => updateStatus("CLOSED")}>Close</button>
+                      <div className="ud-thread-actions">
+                        <button className="act-btn" type="button" onClick={() => updateStatus("OPEN")}>Mark Open</button>
+                        <button className="act-btn" type="button" onClick={() => updateStatus("CLOSED")}>Mark Closed</button>
                       </div>
                       <form className="ud-reply-form" onSubmit={sendReply}>
-                        <textarea value={reply} onChange={e => setReply(e.target.value)} minLength={2} maxLength={5000} placeholder="Write a reply" rows={3}/>
-                        <button disabled={!reply.trim()}>Reply</button>
+                        <textarea value={reply} onChange={e => setReply(e.target.value)} minLength={2} maxLength={5000} placeholder="Write a reply..." rows={3}/>
+                        <button disabled={!reply.trim()}>Send reply</button>
                       </form>
                     </>
                   )}
@@ -333,8 +372,8 @@ export default function MemberDashboardPage() {
           {active === "bills" && (
             <section className="ud-panel">
               <div className="ud-panel-head">
-                <h2>Manage Bills</h2>
-                <span>{bills.length} sponsored bill{bills.length === 1 ? "" : "s"}</span>
+                <h2>Sponsored Bills</h2>
+                <span className="ud-panel-count">{bills.length} bill{bills.length === 1 ? "" : "s"}</span>
               </div>
               <div className="md-work-list">
                 {bills.map(bill => (
@@ -346,13 +385,13 @@ export default function MemberDashboardPage() {
                   >
                     <div className="md-work-meta">
                       <span>{bill.publicationStatus === "PUBLISHED" ? "Public" : statusLabel(bill.publicationStatus)}</span>
-                      <span>{bill.documents?.length || 0} document{bill.documents?.length === 1 ? "" : "s"}</span>
+                      <span>{bill.documents?.length || 0} doc{bill.documents?.length === 1 ? "" : "s"}</span>
                       <span>{bill.followers?.length || 0} follower{bill.followers?.length === 1 ? "" : "s"}</span>
                     </div>
                     {bill.stages?.length ? <small>Latest: {statusLabel(bill.stages[0].stage)} on {dateLabel(bill.stages[0].actionAt)}</small> : null}
                   </WorkItem>
                 ))}
-                {!bills.length && <EmptyState>No sponsored bills found for this member.</EmptyState>}
+                {!bills.length && <EmptyState icon="doc">No sponsored bills found.</EmptyState>}
               </div>
             </section>
           )}
@@ -360,8 +399,8 @@ export default function MemberDashboardPage() {
           {active === "motions" && (
             <section className="ud-panel">
               <div className="ud-panel-head">
-                <h2>Manage Motions</h2>
-                <span>{motions.length} sponsored motion{motions.length === 1 ? "" : "s"}</span>
+                <h2>Sponsored Motions</h2>
+                <span className="ud-panel-count">{motions.length} motion{motions.length === 1 ? "" : "s"}</span>
               </div>
               <div className="md-work-list">
                 {motions.map(motion => (
@@ -373,12 +412,12 @@ export default function MemberDashboardPage() {
                   >
                     <div className="md-work-meta">
                       <span>{motion.publicationStatus === "PUBLISHED" ? "Public" : statusLabel(motion.publicationStatus)}</span>
-                      <span>{motion.documents?.length || 0} document{motion.documents?.length === 1 ? "" : "s"}</span>
+                      <span>{motion.documents?.length || 0} doc{motion.documents?.length === 1 ? "" : "s"}</span>
                     </div>
                     {motion.histories?.length ? <small>Latest: {statusLabel(motion.histories[0].status)} on {dateLabel(motion.histories[0].actionAt)}</small> : null}
                   </WorkItem>
                 ))}
-                {!motions.length && <EmptyState>No sponsored motions found for this member.</EmptyState>}
+                {!motions.length && <EmptyState icon="gavel">No sponsored motions found.</EmptyState>}
               </div>
             </section>
           )}
@@ -387,7 +426,7 @@ export default function MemberDashboardPage() {
             <section className="ud-panel">
               <div className="ud-panel-head">
                 <h2>Committee Work</h2>
-                <span>{committees.length} committee role{committees.length === 1 ? "" : "s"}</span>
+                <span className="ud-panel-count">{committees.length} role{committees.length === 1 ? "" : "s"}</span>
               </div>
               <div className="md-work-list">
                 {committees.map(item => (
@@ -399,13 +438,13 @@ export default function MemberDashboardPage() {
                   >
                     <div className="md-work-meta">
                       <span>{item.committee?.members?.length || 0} members</span>
-                      <span>{item.committee?.hearings?.length || 0} recent hearings</span>
+                      <span>{item.committee?.hearings?.length || 0} hearings</span>
                       <span>{item.committee?.reports?.length || 0} reports</span>
                     </div>
                     {item.committee?.mandate ? <small>{item.committee.mandate}</small> : null}
                   </WorkItem>
                 ))}
-                {!committees.length && <EmptyState>No committee assignment found for this member.</EmptyState>}
+                {!committees.length && <EmptyState icon="users">No committee assignments found.</EmptyState>}
               </div>
             </section>
           )}
@@ -414,14 +453,19 @@ export default function MemberDashboardPage() {
             <section className="ud-panel">
               <div className="ud-panel-head">
                 <h2>Member Profile</h2>
-                <span>{member.publicationStatus === "PUBLISHED" ? "Public profile" : statusLabel(member.publicationStatus)}</span>
+                <span className="ud-panel-count">{member.publicationStatus === "PUBLISHED" ? "Public profile" : statusLabel(member.publicationStatus)}</span>
               </div>
               <div className="md-profile">
-                <img src={member.photoUrl || "/ktsha.webp"} alt={displayName}/>
+                <div className="md-profile-photo">
+                  {member.photoUrl
+                    ? <img src={member.photoUrl} alt={displayName}/>
+                    : <span className="md-profile-initial">{displayName.charAt(0).toUpperCase()}</span>
+                  }
+                </div>
                 <div>
                   <h3>{displayName}</h3>
-                  <p>{member.position || "Member"} · {member.party || "Party not set"}</p>
-                  <dl>
+                  <p className="md-profile-pos">{member.position || "Member"} · {member.party || "Party not set"}</p>
+                  <dl className="md-profile-dl">
                     <div><dt>Constituency</dt><dd>{member.constituency || "Not set"}</dd></div>
                     <div><dt>Email</dt><dd>{user.email}</dd></div>
                     <div><dt>Sponsored Bills</dt><dd>{metrics.bills || 0}</dd></div>

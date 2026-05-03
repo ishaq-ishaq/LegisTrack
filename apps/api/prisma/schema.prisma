@@ -227,6 +227,8 @@ model PublicAccount {
   email        String             @unique
   passwordHash String
   isActive     Boolean            @default(true)
+  photoUrl     String?
+  bio          String?
   lgaId        String?
   lga          Lga?               @relation(fields: [lgaId], references: [id], onDelete: SetNull)
   wardId       String?

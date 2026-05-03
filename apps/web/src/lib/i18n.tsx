@@ -35,8 +35,7 @@ type TranslationKey =
   | "footer.visitAssembly"
   | "footer.writeMember"
   | "footer.pressOffice"
-  | "footer.copyright"
-  | "footer.version";
+  | "footer.copyright";
 
 type I18nContextValue = {
   language: Language;
@@ -78,8 +77,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "footer.visitAssembly": "Visit the Assembly",
     "footer.writeMember": "Write to a member",
     "footer.pressOffice": "Press office",
-    "footer.copyright": "2026 Katsina State House of Assembly · Non-official demo interface",
-    "footer.version": "Version 1.0 · Updated daily at 18:00 WAT"
+    "footer.copyright": "2026 Katsina State House of Assembly"
   },
   ha: {
     "language.label": "Harshe",
@@ -112,8 +110,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "footer.visitAssembly": "Ziyarci Majalisa",
     "footer.writeMember": "Rubuta wa memba",
     "footer.pressOffice": "Ofishin yada labarai",
-    "footer.copyright": "2026 Majalisar Dokokin Jihar Katsina · Samfurin gwaji ba na hukuma ba",
-    "footer.version": "Sigogi 1.0 · Ana sabuntawa kullum 18:00 WAT"
+    "footer.copyright": "2026 Majalisar Dokokin Jihar Katsina"
   }
 };
 

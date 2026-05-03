@@ -15,7 +15,7 @@ const NAV = [
   { id: "committees", label: "Committees", icon: "users" },
   { id: "hearings", label: "Public hearings", icon: "calendar" },
   { id: "sessions", label: "Plenary sessions", icon: "calendar" },
-  { id: "constituentMessages", label: "Constituent messages", icon: "bell" },
+  { id: "constituentMessages", label: "Messages", icon: "bell" },
   { section: "Reference Data" },
   { id: "assemblies", label: "Assemblies", icon: "building" },
   { id: "parties", label: "Parties", icon: "doc" },
@@ -55,6 +55,8 @@ export function Sidebar({ active, setActive, onLogout, onAssemblyChange }: {
     onAssemblyChange();
   }
 
+  const roleLabel = user?.role === "ADMIN" ? "Administrator" : user?.role === "COMMITTEE_CLERK" ? "Committee Clerk" : "Clerk";
+
   return (
     <aside className="ad-side">
       <div className="ad-brand">
@@ -66,14 +68,15 @@ export function Sidebar({ active, setActive, onLogout, onAssemblyChange }: {
       </div>
 
       {!!assemblies.length && (
-        <div style={{ padding: "0 12px 12px" }}>
+        <div className="ad-assembly-wrap">
+          <div className="ttl-xs" style={{ color: "#638070", marginBottom: 6 }}>Assembly</div>
           <select
             value={selected}
-            onChange={(event) => changeAssembly(event.target.value)}
+            onChange={(e) => changeAssembly(e.target.value)}
             title="Selected assembly"
-            style={{ width: "100%", height: 36, borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface-2)", color: "var(--ink-700)", padding: "0 10px", fontSize: 13 }}
+            className="ad-assembly-select"
           >
-            {assemblies.map((assembly) => <option key={assembly.id} value={assembly.id}>{assembly.name}</option>)}
+            {assemblies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
       )}
@@ -91,14 +94,12 @@ export function Sidebar({ active, setActive, onLogout, onAssemblyChange }: {
       </nav>
 
       <div className="ad-user">
-        <div className="avatar" style={{ background: "var(--gold-500)", color: "#2B2106", flexShrink: 0 }}>{initials}</div>
+        <div className="ad-user-avatar">{initials}</div>
         <div className="ad-user-info">
           <div className="ad-user-name">{user?.name || "Unknown"}</div>
-          <div className="ad-user-role">
-            {user?.role === "ADMIN" ? "Administrator" : user?.role === "COMMITTEE_CLERK" ? "Committee Clerk" : "Clerk"}
-          </div>
+          <div className="ad-user-role">{roleLabel}</div>
         </div>
-        <button className="icon-btn" title="Sign out" style={{ border: "none", background: "transparent", color: "#9FB8A7", flexShrink: 0 }} onClick={onLogout}>
+        <button className="ad-logout-btn" title="Sign out" onClick={onLogout}>
           <Icon name="logout" size={15}/>
         </button>
       </div>
